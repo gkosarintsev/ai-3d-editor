@@ -1,0 +1,1074 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Level brief v4 (kind: cityforge, schemaVersion: 4)",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Path to this brief schema: ./level-v4.schema.json."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "cityforge"
+      ],
+      "description": "CityForge v4 source brief with district generator manifest."
+    },
+    "schemaVersion": {
+      "type": "number",
+      "description": "Format version: v4 (district-aware generator)."
+    },
+    "metadata": {
+      "$ref": "./level-common.schema.json#/definitions/metadata"
+    },
+    "ground": {
+      "$ref": "./level-common.schema.json#/definitions/ground"
+    },
+    "gameplay": {
+      "$ref": "./level-common.schema.json#/definitions/gameplay"
+    },
+    "stream": {
+      "$ref": "./level-common.schema.json#/definitions/stream"
+    },
+    "windows": {
+      "type": "object",
+      "properties": {
+        "spacing": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 12,
+          "description": "м: ритм окон вдоль грани",
+          "default": 3
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 6,
+          "description": "м: ширина квада",
+          "default": 1.15
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 6,
+          "description": "м: высота квада",
+          "default": 1.6
+        },
+        "sill": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3,
+          "description": "м: подоконник от пола этажа",
+          "default": 0.9
+        },
+        "offset": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 1,
+          "description": "м: вынос квада за грань стены",
+          "default": 0.06
+        },
+        "lit": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "доля окон светящимися",
+          "default": 0.4
+        }
+      },
+      "additionalProperties": false,
+      "description": "включатель + переопределение ряда окон"
+    },
+    "sky": {
+      "type": "object",
+      "properties": {
+        "sky": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          ],
+          "description": "цвет неба",
+          "default": 11130101
+        },
+        "fog": {
+          "type": "object",
+          "properties": {
+            "color": {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              ],
+              "description": "цвет тумана",
+              "default": 14084607
+            },
+            "near": {
+              "type": "number",
+              "minimum": 1,
+              "description": "м: начало тумана",
+              "default": 120
+            },
+            "far": {
+              "type": "number",
+              "minimum": 2,
+              "description": "м: полное затемнение",
+              "default": 460
+            }
+          },
+          "additionalProperties": false,
+          "description": "туман"
+        },
+        "sun": {
+          "type": "object",
+          "properties": {
+            "color": {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              ],
+              "description": "цвет солнца/луны",
+              "default": 16774368
+            },
+            "intensity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10,
+              "description": "яркость",
+              "default": 2.4
+            },
+            "position": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "number"
+              },
+              "description": "[x,y,z]",
+              "default": [
+                150,
+                200,
+                -110
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "description": "направленный свет"
+        },
+        "hemi": {
+          "type": "object",
+          "properties": {
+            "sky": {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              ],
+              "description": "верх полусферического света",
+              "default": 12575743
+            },
+            "ground": {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              ],
+              "description": "низ полусферического света",
+              "default": 4877107
+            },
+            "intensity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10,
+              "description": "яркость",
+              "default": 1
+            }
+          },
+          "additionalProperties": false,
+          "description": "полусферический свет"
+        },
+        "lights": {
+          "type": "object",
+          "properties": {
+            "count": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 8,
+              "description": "штук: огней пула",
+              "default": 6
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 1,
+              "description": "м: радиус поиска опор",
+              "default": 60
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0,
+              "description": "м: подъём огня",
+              "default": 6
+            },
+            "spacing": {
+              "type": "number",
+              "minimum": 1,
+              "description": "м: разнос огней",
+              "default": 26
+            },
+            "intensity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 400,
+              "description": "яркость огня",
+              "default": 60
+            }
+          },
+          "additionalProperties": false,
+          "description": "пул ночных огней"
+        }
+      },
+      "additionalProperties": false,
+      "description": "небо/освещение главы"
+    },
+    "properties": {
+      "type": "object",
+      "properties": {}
+    },
+    "navEdgeProbe": {
+      "type": "number",
+      "minimum": 0.1,
+      "description": "Шаг проб опоры вдоль навигационных рёбер (м). Меньше — точнее, больше — быстрее сборка."
+    },
+    "bodyProbe": {
+      "type": "number",
+      "minimum": 0.1,
+      "description": "Шаг проб габарита тела вдоль навигационных рёбер (м). Меньше — точнее, больше — быстрее сборка."
+    },
+    "buildings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "уникальный id дома"
+          },
+          "name": {
+            "type": "string",
+            "description": "название для метки debugIds"
+          },
+          "archetype": {
+            "type": "string",
+            "enum": [
+              "box",
+              "slab",
+              "l",
+              "u",
+              "t",
+              "cross",
+              "bar_pair",
+              "stepped2",
+              "stepped3",
+              "podium_tower"
+            ],
+            "description": "форма корпуса (служебное, генератор)"
+          },
+          "buildingType": {
+            "type": "string",
+            "description": "тип дома"
+          },
+          "district": {
+            "type": "string",
+            "description": "id района (служебное, генератор)"
+          },
+          "isEnterable": {
+            "type": "boolean",
+            "description": "false — только фасадный декор",
+            "default": true
+          },
+          "floorsCount": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 60,
+            "description": "эт: число этажей"
+          },
+          "floorHeight": {
+            "type": "number",
+            "minimum": 2.4,
+            "maximum": 8,
+            "description": "м: высота этажа"
+          },
+          "baseY": {
+            "type": "number",
+            "description": "м: пол первого этажа"
+          },
+          "foundation": {
+            "type": "string",
+            "enum": [
+              "podium",
+              "terrain"
+            ],
+            "description": "вариант фундамента"
+          },
+          "facadeMaterial": {
+            "type": "string",
+            "description": "материал фасада",
+            "default": "concrete"
+          },
+          "wallColor": {
+            "type": "string",
+            "description": "hex-цвет фасада"
+          },
+          "houseKind": {
+            "type": "string",
+            "description": "вид/архетип дома"
+          },
+          "houseStyleId": {
+            "type": "string",
+            "description": "стиль дома"
+          },
+          "entrances": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 8,
+            "description": "число подъездов/секций"
+          },
+          "detailedVisual": {
+            "type": "string",
+            "description": "детальная визуальная модель"
+          },
+          "windowDensity": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 3,
+            "description": "плотность окон"
+          },
+          "windowScale": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 2,
+            "description": "масштаб окон"
+          },
+          "attachment": {
+            "type": "object",
+            "properties": {
+              "hostId": {
+                "type": "string",
+                "description": "id здания-хоста"
+              },
+              "offset": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number",
+                    "description": "м: плановый сдвиг по X (IR-метаданные)"
+                  },
+                  "z": {
+                    "type": "number",
+                    "description": "м: плановый сдвиг по Z (IR-метаданные)"
+                  }
+                },
+                "additionalProperties": false,
+                "description": "опциональный плановый сдвиг относительно хоста"
+              }
+            },
+            "required": [
+              "hostId"
+            ],
+            "additionalProperties": false,
+            "description": "пристройка/самострой: отдельное здание, привязанное к hostId (ADR-005)"
+          },
+          "facadeBlankSides": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ],
+              "description": "сторона локального фасада без окон"
+            },
+            "description": "список глухих фасадов без оконных квадов (ADR-005)"
+          },
+          "roofMaterial": {
+            "type": "string",
+            "description": "материал кровли"
+          },
+          "roofColor": {
+            "type": "string",
+            "description": "цвет кровли"
+          },
+          "trimFinish": {
+            "type": "string",
+            "description": "отделка"
+          },
+          "houseFeatures": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false,
+            "description": "фичи дома"
+          },
+          "roof": {
+            "type": "object",
+            "properties": {
+              "walkable": {
+                "type": "boolean",
+                "description": "ходовая ли кровля",
+                "default": false
+              },
+              "parapet": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1.5,
+                "description": "м: парапет",
+                "default": 0.9
+              }
+            },
+            "additionalProperties": false,
+            "description": "кровля"
+          },
+          "footprint": {
+            "type": "array",
+            "minItems": 4,
+            "items": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "description": "м: мировая координата X"
+                },
+                "z": {
+                  "type": "number",
+                  "description": "м: мировая координата Z"
+                }
+              },
+              "required": [
+                "x",
+                "z"
+              ],
+              "additionalProperties": false,
+              "description": "точка в плане (метры)"
+            },
+            "description": "м: полигон плана дома"
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "id комнаты"
+                },
+                "floor": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "этаж"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "office",
+                    "corridor",
+                    "hall",
+                    "room",
+                    "cafe",
+                    "utility",
+                    "lobby",
+                    "market",
+                    "warehouse"
+                  ],
+                  "description": "назначение"
+                },
+                "polygon": {
+                  "type": "array",
+                  "minItems": 4,
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "x": {
+                        "type": "number",
+                        "description": "м: мировая координата X"
+                      },
+                      "z": {
+                        "type": "number",
+                        "description": "м: мировая координата Z"
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "z"
+                    ],
+                    "additionalProperties": false,
+                    "description": "точка в плане (метры)"
+                  },
+                  "description": "м: план комнаты"
+                },
+                "connections": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "target": {
+                        "type": "string",
+                        "description": "id цели за проёмом"
+                      },
+                      "portalPosition": {
+                        "type": "object",
+                        "properties": {
+                          "x": {
+                            "type": "number",
+                            "description": "м: мировая координата X"
+                          },
+                          "y": {
+                            "type": "number",
+                            "description": "м: мировая отметка"
+                          },
+                          "z": {
+                            "type": "number",
+                            "description": "м: мировая координата Z"
+                          }
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                          "z"
+                        ],
+                        "additionalProperties": false,
+                        "description": "точка в мире (метры)"
+                      },
+                      "linkType": {
+                        "type": "string",
+                        "enum": [
+                          "main_entrance",
+                          "door",
+                          "back_entrance"
+                        ],
+                        "description": "тип связки"
+                      }
+                    },
+                    "required": [
+                      "target"
+                    ],
+                    "additionalProperties": false,
+                    "description": "дверь/проём"
+                  },
+                  "description": "двери комнаты"
+                }
+              },
+              "required": [
+                "id",
+                "floor",
+                "type",
+                "polygon"
+              ],
+              "additionalProperties": false,
+              "description": "комната"
+            },
+            "description": "комнаты дома"
+          },
+          "stairs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "id марша"
+                },
+                "connectsFloors": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "description": "[с, по]"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "straight",
+                    "l_shape",
+                    "spiral",
+                    "ladder"
+                  ],
+                  "description": "тип марша"
+                },
+                "position": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "description": "м: мировая координата X"
+                    },
+                    "z": {
+                      "type": "number",
+                      "description": "м: мировая координата Z"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "z"
+                  ],
+                  "additionalProperties": false,
+                  "description": "точка в плане (метры)"
+                },
+                "rotation": {
+                  "type": "number",
+                  "description": "град",
+                  "default": 0
+                },
+                "dimensions": {
+                  "type": "object",
+                  "properties": {
+                    "width": {
+                      "type": "number",
+                      "minimum": 1,
+                      "description": "м"
+                    },
+                    "length": {
+                      "type": "number",
+                      "minimum": 1,
+                      "description": "м"
+                    },
+                    "height": {
+                      "type": "number",
+                      "description": "м"
+                    }
+                  },
+                  "required": [
+                    "width",
+                    "length"
+                  ],
+                  "additionalProperties": false,
+                  "description": "габарит марша"
+                }
+              },
+              "required": [
+                "id",
+                "connectsFloors",
+                "type"
+              ],
+              "additionalProperties": false,
+              "description": "марш"
+            },
+            "description": "марши дома"
+          },
+          "rotation": {
+            "type": "number",
+            "minimum": -360,
+            "maximum": 360,
+            "description": "град: поворот дома вокруг центра габарита footprint",
+            "default": 0
+          },
+          "districtFrame": {
+            "type": "object",
+            "properties": {
+              "cx": {
+                "type": "number",
+                "description": "м"
+              },
+              "cz": {
+                "type": "number",
+                "description": "м"
+              },
+              "yaw": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180,
+                "description": "град"
+              }
+            },
+            "required": [
+              "cx",
+              "cz",
+              "yaw"
+            ],
+            "additionalProperties": false,
+            "description": "кадр косого района (служебное, генератор)"
+          }
+        },
+        "required": [
+          "id",
+          "floorsCount",
+          "floorHeight",
+          "footprint",
+          "rooms"
+        ],
+        "additionalProperties": false,
+        "description": "дом"
+      },
+      "description": "дома"
+    },
+    "landscapeObjects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "id"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "concrete_pillar",
+              "lamp_post",
+              "tree",
+              "bench",
+              "bollard",
+              "vent",
+              "ac_unit",
+              "antenna",
+              "water_tank",
+              "wire_spool",
+              "barrier",
+              "container",
+              "market_stall",
+              "av_pad"
+            ],
+            "description": "модель"
+          },
+          "position": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "description": "м: мировая координата X"
+              },
+              "y": {
+                "type": "number",
+                "description": "м: мировая отметка"
+              },
+              "z": {
+                "type": "number",
+                "description": "м: мировая координата Z"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
+            "additionalProperties": false,
+            "description": "точка в мире (метры)"
+          },
+          "rotation": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "default": 0
+              },
+              "y": {
+                "type": "number",
+                "default": 0
+              },
+              "z": {
+                "type": "number",
+                "default": 0
+              }
+            },
+            "additionalProperties": false,
+            "description": "град"
+          },
+          "scale": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "minimum": 0.05,
+                "default": 1
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0.05,
+                "default": 1
+              },
+              "z": {
+                "type": "number",
+                "minimum": 0.05,
+                "default": 1
+              }
+            },
+            "additionalProperties": false,
+            "description": "масштаб"
+          }
+        },
+        "required": [
+          "id",
+          "model"
+        ],
+        "additionalProperties": false,
+        "description": "объект ландшафта"
+      },
+      "description": "ландшафтные объекты"
+    },
+    "lights": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "id"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "point",
+              "spot",
+              "directional"
+            ],
+            "description": "тип"
+          },
+          "position": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "description": "м: мировая координата X"
+              },
+              "y": {
+                "type": "number",
+                "description": "м: мировая отметка"
+              },
+              "z": {
+                "type": "number",
+                "description": "м: мировая координата Z"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
+            "additionalProperties": false,
+            "description": "точка в мире (метры)"
+          },
+          "target": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "description": "м: мировая координата X"
+              },
+              "y": {
+                "type": "number",
+                "description": "м: мировая отметка"
+              },
+              "z": {
+                "type": "number",
+                "description": "м: мировая координата Z"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
+            "additionalProperties": false,
+            "description": "точка в мире (метры)"
+          },
+          "color": {
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              }
+            ],
+            "description": "цвет",
+            "default": 16764826
+          },
+          "intensity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 400,
+            "description": "яркость",
+            "default": 60
+          },
+          "distance": {
+            "type": "number",
+            "minimum": 0,
+            "description": "м",
+            "default": 60
+          },
+          "angle": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1.57,
+            "description": "рад (spot)",
+            "default": 0.7
+          }
+        },
+        "required": [
+          "id",
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "источник света"
+      },
+      "description": "источники света"
+    },
+    "cityforge": {
+      "$ref": "./level-common.schema.json#/definitions/cityforge"
+    },
+    "generator": {
+      "type": "object",
+      "properties": {
+        "generatorVersion": {
+          "type": "string"
+        },
+        "seed": {
+          "type": "number"
+        },
+        "deterministic": {
+          "type": "boolean",
+          "default": true
+        },
+        "stages": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 7,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "enabled": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "layers": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 7,
+          "items": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "budgets": {
+          "type": "object",
+          "properties": {}
+        },
+        "districts": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "profileId": {
+                "type": "string"
+              },
+              "geometry": {
+                "type": "object",
+                "properties": {}
+              },
+              "mask": {
+                "type": "object",
+                "properties": {}
+              },
+              "cells": {
+                "type": "array",
+                "minItems": 0,
+                "items": {
+                  "type": "object",
+                  "properties": {}
+                }
+              },
+              "priority": {
+                "type": "number"
+              },
+              "overrides": {
+                "type": "object",
+                "properties": {}
+              },
+              "fallbackChain": {
+                "type": "array",
+                "minItems": 0,
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "description": "District declaration for generator stages/layer 3 (geometry|mask|cells as applicable)."
+          }
+        },
+        "profiles": {
+          "type": "object",
+          "properties": {}
+        },
+        "catalogs": {
+          "type": "object",
+          "properties": {}
+        },
+        "refs": {
+          "type": "object",
+          "properties": {}
+        },
+        "policies": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      "required": [
+        "generatorVersion",
+        "seed"
+      ],
+      "description": "v4 city generator manifest (IR/stages/districts/policies). Details refined in TASK-002+; open for forward-compatible fields."
+    }
+  },
+  "required": [
+    "kind",
+    "schemaVersion",
+    "metadata",
+    "ground",
+    "gameplay",
+    "cityforge"
+  ],
+  "additionalProperties": false,
+  "description": "CityForge v4 source level with district generator manifest (ADR-001)."
+}

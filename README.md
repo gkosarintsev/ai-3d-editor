@@ -25,10 +25,9 @@ AGENTS.md                     # пайплайн и правила для аге
 
 Просмотрщик нужно открывать через локальный HTTP-сервер (из-за ES modules и `fetch`).
 
-Из корня `C:\Temp\005`:
+Из директории проекта:
 
 ```powershell
-cd C:\Temp\005
 python -m http.server 8000
 ```
 
@@ -60,4 +59,3 @@ python .\scripts\validate_scene.py .\scenes\scene-001
 - [docs/roads.md](docs/roads.md) — дороги.
 - [docs/bridges.md](docs/bridges.md) — мосты.
 - [docs/rivers.md](docs/rivers.md) — реки и пойма.
-# ai-3d-editor

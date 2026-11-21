@@ -1,0 +1,885 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>City Scene Viewer</title>
+  <style>
+    :root { --bg:#0f1720; --panel:#18232f; --panel2:#223243; --text:#e6edf3; --muted:#9fb0c0; --accent:#5cc8ff; --border:#2c4055; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); height:100vh; overflow:hidden; }
+    .app { display:grid; grid-template-columns: 320px 1fr; height:100vh; }
+    .sidebar { background:var(--panel); border-right:1px solid var(--border); padding:16px; overflow:auto; }
+    h1 { font-size:18px; margin:0 0 4px; }
+    .sub { color:var(--muted); font-size:13px; margin-bottom:16px; }
+    .scene-list { display:flex; flex-direction:column; gap:8px; }
+    .scene-btn { text-align:left; background:var(--panel2); color:var(--text); border:1px solid var(--border); border-radius:10px; padding:10px 12px; cursor:pointer; }
+    .scene-btn:hover { border-color:#4b6b89; }
+    .scene-btn.active { border-color:var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+    .scene-id { font-weight:700; font-size:13px; color:var(--accent); }
+    .scene-name { font-size:14px; margin-top:2px; }
+    .meta { margin-top:16px; font-size:12px; color:var(--muted); line-height:1.5; white-space:pre-wrap; }
+    .viewer { position:relative; min-width:0; }
+    #canvas-wrap { position:absolute; inset:0; }
+    #status { position:absolute; left:16px; bottom:16px; background:rgba(24,35,47,.9); border:1px solid var(--border); padding:8px 10px; border-radius:8px; font-size:12px; color:var(--muted); max-width:60vw; }
+    #topbar { position:absolute; left:16px; top:16px; right:16px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .panel { background:rgba(24,35,47,.92); border:1px solid var(--border); padding:8px 10px; border-radius:8px; font-size:13px; }
+    .toolbar { display:flex; gap:6px; flex-wrap:wrap; }
+    .tool-btn { background:#223243; color:var(--text); border:1px solid var(--border); border-radius:7px; padding:6px 10px; cursor:pointer; font-size:12px; }
+    .tool-btn:hover { border-color:#4b6b89; }
+    .tool-btn.active { border-color:var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+    a { color: var(--accent); }
+    @media (max-width: 900px) { .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .sidebar { max-height: 40vh; border-right:0; border-bottom:1px solid var(--border);} }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <h1>City Scene Viewer</h1>
+      <div class="sub">Three.js просмотрщик сцен. Сцены лежат в <code>/scenes/scene-XXX/</code>.</div>
+      <div id="scene-list" class="scene-list"></div>
+      <div id="meta" class="meta"></div>
+    </aside>
+    <main class="viewer">
+      <div id="canvas-wrap"></div>
+      <div id="topbar">
+        <div id="scene-name" class="panel">Сцена не выбрана</div>
+        <div class="toolbar panel">
+          <button class="tool-btn" id="btn-default">Обзор</button>
+          <button class="tool-btn" id="btn-top">Сверху</button>
+          <button class="tool-btn" id="btn-inside">Внутри дома</button>
+          <button class="tool-btn" id="btn-walk">Пешеход: выкл</button>
+          <button class="tool-btn" id="btn-floor-down">Этаж ↓</button>
+          <button class="tool-btn" id="btn-floor-up">Этаж ↑</button>
+          <button class="tool-btn" id="btn-walls">Стены: непрозр.</button>
+          <button class="tool-btn" id="btn-xray">Сквозь всё: выкл</button>
+          <button class="tool-btn" id="btn-reset">Сброс вида</button>
+        </div>
+      </div>
+      <div id="status">Загрузка манифеста...</div>
+    </main>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    const wrap = document.getElementById('canvas-wrap');
+    const statusEl = document.getElementById('status');
+    const sceneNameEl = document.getElementById('scene-name');
+    const listEl = document.getElementById('scene-list');
+    const metaEl = document.getElementById('meta');
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    wrap.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    window.__dbg = { scene, getRoot: () => currentRoot };
+    scene.background = new THREE.Color(0xd7e7f5);
+
+    const camera = new THREE.PerspectiveCamera(55, wrap.clientWidth / wrap.clientHeight, 0.1, 20000);
+    camera.position.set(220, 160, 220);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 0, 0);
+    controls.enableDamping = true;
+    controls.minDistance = 0.5;
+    controls.maxDistance = 20000;
+    controls.zoomSpeed = 1.2;
+
+    const hemi = new THREE.HemisphereLight(0xdff1ff, 0x6b7c4a, 0.9);
+    scene.add(hemi);
+    const dir = new THREE.DirectionalLight(0xfff2d6, 1.8);
+    dir.position.set(120, 180, 80);
+    scene.add(dir);
+
+    const grid = new THREE.GridHelper(512, 64, 0x5a6f85, 0x33485e);
+    grid.position.y = -0.01;
+    scene.add(grid);
+
+    let currentRoot = null;
+    let wallsTransparent = false;
+    let xrayAll = false;
+    let currentSceneData = null;
+    let walkerEnabled = false;
+    let walkerYaw = 0;
+    let walkerPitch = 0;
+    let walkerVelocityY = 0;
+    let walkerOnGround = false;
+    const walkerKeys = { forward:false, back:false, left:false, right:false, jump:false, run:false };
+
+    let elevator = null;
+    const clock = new THREE.Clock();
+    const raycaster = new THREE.Raycaster();
+    const loader = new GLTFLoader();
+    let walkableMeshes = [];
+    let wallMeshes = [];
+
+    function meshLabel(obj) {
+      let n = obj.name || '';
+      if (n && !/^Cube\.?\d*$/.test(n)) return n;
+      let p = obj.parent;
+      while (p) {
+        if (p.name && !/^Cube\.?\d*$/.test(p.name)) return p.name;
+        p = p.parent;
+      }
+      return n;
+    }
+
+    function rebuildCollisionSets() {
+      walkableMeshes = [];
+      wallMeshes = [];
+      if (!currentRoot) return;
+      currentRoot.traverse(obj => {
+        if (!obj.isMesh) return;
+        const n = meshLabel(obj);
+        const isElevCabinWall = /^ElevatorCabin_/.test(n) && !/_floor$/.test(n) && !/_door$/.test(n);
+        const isElevDoor = /^ElevatorDoor_/.test(n);
+        const isShaft = /^ElevShaft_/.test(n);
+        if (/^(Wall_|Bld_|BridgeRail_)/.test(n) || isElevCabinWall || isElevDoor || isShaft) wallMeshes.push(obj);
+        if (!/^(Roof_|Wall_|Bld_|Door_|Win_|BridgeRail_)/.test(n) && !isElevCabinWall && !isElevDoor && !isShaft) walkableMeshes.push(obj);
+        if (/^Win_/.test(n)) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          for (const m of mats) {
+            if (!m) continue;
+            m.transparent = true;
+            m.opacity = 0.25;
+            m.depthWrite = false;
+            m.side = THREE.DoubleSide;
+            if ('transmission' in m) m.transmission = 0;
+            if ('thickness' in m) m.thickness = 0;
+            m.needsUpdate = true;
+          }
+        }
+      });
+    }
+
+    function setSceneName(text) { sceneNameEl.textContent = text; }
+
+    function getSceneBounds() {
+      if (!currentRoot) return null;
+      const box = new THREE.Box3().setFromObject(currentRoot);
+      if (!isFinite(box.min.x)) return null;
+      return box;
+    }
+
+    function setDefaultView() {
+      if (!currentRoot) return;
+      frameObject(currentRoot);
+    }
+
+    function setTopView() {
+      const box = getSceneBounds();
+      if (!box) return;
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const h = Math.max(size.x, size.z, 100) * 1.2;
+      camera.position.set(center.x, center.y + h, center.z + 0.01);
+      controls.target.copy(center);
+      controls.update();
+    }
+
+    function findBuildingBox() {
+      if (!currentRoot) return null;
+      const box = new THREE.Box3();
+      let found = false;
+      currentRoot.traverse(obj => {
+        if (!obj.isMesh) return;
+        const n = meshLabel(obj);
+        if (/^(Bld_|Wall_|Roof_|Slab|Stair_|Door_|Win_)/.test(n)) {
+          box.expandByObject(obj);
+          found = true;
+        }
+      });
+      return found ? box : null;
+    }
+
+    function setInteriorView() {
+      const b = findBuildingBox() || getSceneBounds();
+      if (!b) return;
+      const center = b.getCenter(new THREE.Vector3());
+      const size = b.getSize(new THREE.Vector3());
+      // Place camera inside building, slightly above floor
+      const eyeY = b.min.y + Math.min(2.0, Math.max(1.5, size.y * 0.15));
+      camera.near = 0.05;
+      camera.updateProjectionMatrix();
+      controls.minDistance = 0.1;
+      camera.position.set(center.x - size.x * 0.15, eyeY, center.z - size.z * 0.15);
+      controls.target.set(center.x + size.x * 0.2, eyeY, center.z + size.z * 0.2);
+      controls.update();
+      setStatus('Вид внутри дома. Используйте мышь для осмотра интерьера.');
+    }
+
+    function applyWallTransparency(enabled) {
+      if (!currentRoot) return;
+      currentRoot.traverse(obj => {
+        if (!obj.isMesh) return;
+        const n = meshLabel(obj);
+        const isWallLike = /^(Wall_|Roof_|Bld_)/.test(n);
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) {
+          if (!m) continue;
+          if (isWallLike) {
+            m.transparent = enabled;
+            m.opacity = enabled ? 0.18 : 1.0;
+            m.depthWrite = !enabled;
+            m.needsUpdate = true;
+          }
+        }
+      });
+      // Hide roof in interior/xray mode for better view
+      currentRoot.traverse(obj => {
+        if (!obj.isMesh) return;
+        if (/^Roof_/.test(meshLabel(obj))) obj.visible = !enabled;
+      });
+      applyWindowTransparency();
+    }
+
+    function toggleWalls() {
+      wallsTransparent = !wallsTransparent;
+      applyWallTransparency(wallsTransparent);
+      document.getElementById('btn-walls').textContent = wallsTransparent ? 'Стены: прозрачн.' : 'Стены: непрозр.';
+      document.getElementById('btn-walls').classList.toggle('active', wallsTransparent);
+    }
+
+    function getFloorHeight() {
+      const b = currentSceneData?.buildings?.[0];
+      return Number(b?.floorHeight) || 3.2;
+    }
+
+    function moveCameraY(delta) {
+      camera.position.y += delta;
+      controls.target.y += delta;
+      controls.update();
+      setStatus(`Камера Y: ${camera.position.y.toFixed(2)} м`);
+    }
+
+    function applyWindowTransparency() {
+      if (!currentRoot) return;
+      currentRoot.traverse(obj => {
+        if (!obj.isMesh) return;
+        if (!/^Win_/.test(meshLabel(obj))) return;
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) {
+          if (!m) continue;
+          m.transparent = true;
+          m.opacity = 0.25;
+          m.depthWrite = false;
+          m.side = THREE.DoubleSide;
+          if ('transmission' in m) m.transmission = 0;
+          if ('thickness' in m) m.thickness = 0;
+          m.needsUpdate = true;
+        }
+      });
+    }
+
+    function applyXrayAll(enabled) {
+      if (!currentRoot) return;
+      currentRoot.traverse(obj => {
+        if (!obj.isMesh) return;
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) {
+          if (!m) continue;
+          m.userData.__origTransparent ??= m.transparent;
+          m.userData.__origOpacity ??= m.opacity;
+          m.userData.__origDepthWrite ??= m.depthWrite;
+          if (enabled) {
+            m.transparent = true;
+            m.opacity = 0.12;
+            m.depthWrite = false;
+          } else {
+            m.transparent = !!m.userData.__origTransparent;
+            m.opacity = m.userData.__origOpacity ?? 1;
+            m.depthWrite = m.userData.__origDepthWrite ?? true;
+          }
+          m.needsUpdate = true;
+        }
+        obj.visible = true;
+      });
+      if (!enabled) applyWindowTransparency();
+      if (!enabled && wallsTransparent) applyWallTransparency(true);
+    }
+
+    function toggleXrayAll() {
+      xrayAll = !xrayAll;
+      applyXrayAll(xrayAll);
+      document.getElementById('btn-xray').textContent = xrayAll ? 'Сквозь всё: вкл' : 'Сквозь всё: выкл';
+      document.getElementById('btn-xray').classList.toggle('active', xrayAll);
+    }
+
+    function setWalkerEnabled(enabled) {
+      walkerEnabled = enabled;
+      controls.enabled = !enabled;
+      document.getElementById('btn-walk').textContent = enabled ? 'Пешеход: вкл' : 'Пешеход: выкл';
+      document.getElementById('btn-walk').classList.toggle('active', enabled);
+      if (enabled) {
+        // initialize yaw/pitch from current camera direction
+        const dir = new THREE.Vector3();
+        camera.getWorldDirection(dir);
+        walkerYaw = Math.atan2(dir.x, dir.z);
+        walkerPitch = Math.asin(THREE.MathUtils.clamp(dir.y, -1, 1));
+        walkerVelocityY = 0;
+        setStatus('Режим пешехода: клик по сцене для захвата мыши, WASD - ходьба, Space - прыжок, Shift - бег, Esc - выход из захвата.');
+        if (!xrayAll) { /* keep visibility as is */ }
+      } else {
+        if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
+        setStatus('Режим пешехода выключен.');
+      }
+    }
+
+    function toggleWalker() { setWalkerEnabled(!walkerEnabled); }
+
+    const _groundOrigin = new THREE.Vector3();
+    const _downDir = new THREE.Vector3(0, -1, 0);
+    function getGroundY(x, z, fromY, maxGroundY = Infinity) {
+      if (!currentRoot) return null;
+      const originY = Math.max(fromY + 8, 250);
+      _groundOrigin.set(x, originY, z);
+      raycaster.set(_groundOrigin, _downDir);
+      raycaster.far = originY + 200;
+      const hits = raycaster.intersectObjects(walkableMeshes, false);
+      let fallbackTerrain = null;
+      for (const hit of hits) {
+        if (hit.point.y <= maxGroundY) return hit.point.y;
+        if (fallbackTerrain === null) {
+          const n = hit.object?.name || '';
+          if (/^(Terrain|Road_|BridgeDeck_)/.test(n)) fallbackTerrain = hit.point.y;
+        }
+      }
+      if (fallbackTerrain !== null && fallbackTerrain <= maxGroundY + 3.0) return fallbackTerrain;
+      return null;
+    }
+
+    const _wallOrigin = new THREE.Vector3();
+    const _wallDir = new THREE.Vector3();
+    function blockedByWall(fromX, fromY, fromZ, toX, toZ) {
+      if (!currentRoot || wallMeshes.length === 0) return false;
+      const dx = toX - fromX;
+      const dz = toZ - fromZ;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 1e-6) return false;
+      _wallDir.set(dx / dist, 0, dz / dist);
+      const radius = 0.35;
+      const feetY = fromY - 1.7;
+      for (const h of [0.4, 1.3]) {
+        _wallOrigin.set(fromX, feetY + h, fromZ);
+        raycaster.set(_wallOrigin, _wallDir);
+        raycaster.far = dist + radius;
+        const hits = raycaster.intersectObjects(wallMeshes, false);
+        if (hits.length > 0 && hits[0].distance < dist + radius) return true;
+      }
+      return false;
+    }
+
+    function initElevator() {
+      elevator = null;
+      if (!currentRoot || !currentSceneData) return;
+      const b = (currentSceneData.buildings || []).find(x => x.params && x.params.elevator);
+      if (!b) return;
+      const ep = b.params.elevator;
+      const id = b.id;
+      const floorHeight = Number(b.floorHeight) || 3.2;
+      const floorsCount = Number(b.floorsCount) || 1;
+      const cabinParts = [];
+      const floorDoors = {};
+      currentRoot.traverse(obj => {
+        if (!obj.isMesh) return;
+        const n = meshLabel(obj);
+        if (n.startsWith(`ElevatorCabin_${id}`)) cabinParts.push(obj);
+        const m = n.match(new RegExp(`^ElevatorDoor_${id}_(\\d+)$`));
+        if (m) floorDoors[Number(m[1])] = obj;
+      });
+      if (!cabinParts.length) return;
+      const basePositions = cabinParts.map(o => o.position.clone());
+      elevator = {
+        id, floorHeight, floorsCount,
+        cabinParts, basePositions,
+        floorDoors,
+        currentFloor: 0,
+        targetFloor: 0,
+        moving: false,
+        doorOpenFloor: 0,
+        doorsOpen: true,
+        doorTimer: 0,
+        speed: 2.5, // m/s
+      };
+      setElevatorDoors(0, true);
+    }
+
+    function setElevatorDoors(floor, open) {
+      if (!elevator) return;
+      const door = elevator.floorDoors[floor];
+      if (door) {
+        if (door.userData._closedY === undefined) door.userData._closedY = door.position.y;
+        door.visible = true;
+        door.position.y = open ? door.userData._closedY + 5 : door.userData._closedY;
+      }
+      // cabin door (moves with cabin, so use relative toggle)
+      elevator.cabinParts.forEach(p => {
+        if (!meshLabel(p).includes('_door')) return;
+        if (p.userData._doorOpen === undefined) p.userData._doorOpen = false;
+        if (open && !p.userData._doorOpen) { p.position.y += 5; p.userData._doorOpen = true; }
+        if (!open && p.userData._doorOpen) { p.position.y -= 5; p.userData._doorOpen = false; }
+        p.visible = true;
+      });
+      elevator.doorsOpen = open;
+      elevator.doorOpenFloor = floor;
+      elevator.doorTimer = open ? 6.0 : 0;
+    }
+
+    function elevatorCabinCenterY() {
+      if (!elevator) return 0;
+      const idx = elevator.cabinParts.findIndex(p => meshLabel(p).includes('_floor'));
+      const p = idx >= 0 ? elevator.cabinParts[idx] : elevator.cabinParts[0];
+      return p.position.y;
+    }
+
+    function getElevatorProximity() {
+      if (!elevator || !walkerEnabled) return null;
+      const b = (currentSceneData.buildings || []).find(x => x.id === elevator.id);
+      if (!b) return null;
+      const floorHeight = elevator.floorHeight;
+      const floorsCount = elevator.floorsCount;
+      const floorIdx = elevator.cabinParts.findIndex(p => meshLabel(p).includes('_floor'));
+      const baseFloorY = (floorIdx >= 0 ? elevator.basePositions[floorIdx].y : elevator.basePositions[0].y) - 0.05;
+      const camY = camera.position.y - 1.7;
+      const camFloor = Math.round((camY - baseFloorY) / floorHeight);
+      const cabFloorPart = floorIdx >= 0 ? elevator.cabinParts[floorIdx] : elevator.cabinParts[0];
+      const cc = new THREE.Vector3(); cabFloorPart.getWorldPosition(cc);
+      const insideCabin = Math.hypot(camera.position.x - cc.x, camera.position.z - cc.z) < 1.3 && Math.abs(camFloor - elevator.currentFloor) <= 0 && !elevator.moving;
+      if (insideCabin) return { type: 'cabin', floor: elevator.currentFloor };
+      for (let f = 0; f < floorsCount; f++) {
+        const door = elevator.floorDoors[f];
+        if (!door) continue;
+        const dp = new THREE.Vector3(); door.getWorldPosition(dp);
+        const d = Math.hypot(camera.position.x - dp.x, camera.position.z - dp.z);
+        const floorY = baseFloorY + f * floorHeight;
+        if (d < 2.2 && Math.abs(camY - floorY) < 2.0) return { type: 'door', floor: f };
+      }
+      return null;
+    }
+
+    function updateElevatorHint() {
+      if (!elevator) return;
+      if (elevator.moving) { setStatus(`Лифт едет на этаж ${elevator.targetFloor}...`); return; }
+      const prox = getElevatorProximity();
+      if (prox) {
+        if (prox.type === 'cabin') setStatus(`Лифт: этаж ${elevator.currentFloor}. Нажмите F, чтобы выбрать этаж`);
+        else setStatus(`Этаж ${prox.floor}: нажмите F, чтобы вызвать лифт`);
+      }
+    }
+
+    function updateElevator(dt) {
+      if (!elevator) return;
+      if (elevator.doorsOpen) {
+        elevator.doorTimer -= dt;
+        const prox = getElevatorProximity();
+        if (prox) elevator.doorTimer = Math.max(elevator.doorTimer, 1.5);
+        if (elevator.doorTimer <= 0 && !elevator.moving) setElevatorDoors(elevator.doorOpenFloor, false);
+      }
+      if (!elevator.moving) return;
+      const targetYOff = elevator.targetFloor * elevator.floorHeight;
+      const curYOff = elevator.currentFloor * elevator.floorHeight;
+      // compute current offset from base
+      const baseY = elevator.basePositions[0].y;
+      const curOff = elevator.cabinParts[0].position.y - baseY;
+      const dir = Math.sign(targetYOff - curOff);
+      if (dir === 0) {
+        elevator.moving = false;
+        elevator.currentFloor = elevator.targetFloor;
+        setElevatorDoors(elevator.currentFloor, true);
+        return;
+      }
+      let nextOff = curOff + dir * elevator.speed * dt;
+      if ((dir > 0 && nextOff >= targetYOff) || (dir < 0 && nextOff <= targetYOff)) {
+        nextOff = targetYOff;
+        elevator.moving = false;
+        elevator.currentFloor = elevator.targetFloor;
+      }
+      const delta = nextOff - curOff;
+      for (let i = 0; i < elevator.cabinParts.length; i++) {
+        elevator.cabinParts[i].position.y += delta;
+      }
+      // move walker if inside cabin
+      if (walkerEnabled) {
+        const floorIdx = elevator.cabinParts.findIndex(p => meshLabel(p).includes('_floor'));
+        const cabFloorPart = floorIdx >= 0 ? elevator.cabinParts[floorIdx] : elevator.cabinParts[0];
+        const cc = new THREE.Vector3(); cabFloorPart.getWorldPosition(cc);
+        const dx = camera.position.x - cc.x, dz = camera.position.z - cc.z;
+        if (Math.hypot(dx, dz) < 1.4) {
+          camera.position.y += delta;
+          controls.target.y += delta;
+        }
+      }
+      if (!elevator.moving) setElevatorDoors(elevator.currentFloor, true);
+    }
+
+    function handleElevatorKey() {
+      if (!elevator || !walkerEnabled) return;
+      const b = (currentSceneData.buildings || []).find(x => x.id === elevator.id);
+      if (!b) return;
+      const floorHeight = elevator.floorHeight;
+      const floorsCount = elevator.floorsCount;
+      // estimate building baseY from cabin base floor position
+      const floorIdx = elevator.cabinParts.findIndex(p => meshLabel(p).includes('_floor'));
+      const baseFloorY = (floorIdx >= 0 ? elevator.basePositions[floorIdx].y : elevator.basePositions[0].y) - 0.05;
+      const camY = camera.position.y - 1.7; // feet
+      const camFloor = Math.round((camY - baseFloorY) / floorHeight);
+      // check if near cabin horizontally
+      const cabFloorPart = floorIdx >= 0 ? elevator.cabinParts[floorIdx] : elevator.cabinParts[0];
+      const cabCenter = new THREE.Vector3();
+      cabFloorPart.getWorldPosition(cabCenter);
+      const dx = camera.position.x - cabCenter.x;
+      const dz = camera.position.z - cabCenter.z;
+      const horizDist = Math.hypot(dx, dz);
+      const insideCabin = horizDist < 1.3 && Math.abs(camFloor - elevator.currentFloor) <= 0 && !elevator.moving;
+
+      if (insideCabin) {
+        if (!elevator.doorsOpen || elevator.doorOpenFloor !== elevator.currentFloor) {
+          setElevatorDoors(elevator.currentFloor, true);
+          setStatus(`Двери лифта открыты (этаж ${elevator.currentFloor})`);
+          return;
+        }
+        if (document.pointerLockElement) document.exitPointerLock();
+        const ans = window.prompt(`Этаж (0-${floorsCount - 1}):`, String(elevator.currentFloor));
+        if (ans === null) return;
+        const target = parseInt(ans, 10);
+        if (Number.isNaN(target) || target < 0 || target >= floorsCount) { setStatus('Неверный этаж'); return; }
+        setElevatorDoors(elevator.currentFloor, false);
+        elevator.targetFloor = target;
+        elevator.moving = target !== elevator.currentFloor;
+        if (!elevator.moving) { setElevatorDoors(target, true); }
+        else setStatus(`Лифт едет на этаж ${target}...`);
+        return;
+      }
+
+      // near elevator door on any floor?
+      let nearFloor = -1;
+      for (let f = 0; f < floorsCount; f++) {
+        const door = elevator.floorDoors[f];
+        if (!door) continue;
+        const dp = new THREE.Vector3();
+        door.getWorldPosition(dp);
+        const d = Math.hypot(camera.position.x - dp.x, camera.position.z - dp.z);
+        const floorY = baseFloorY + f * floorHeight;
+        if (d < 2.2 && Math.abs(camY - floorY) < 2.0) { nearFloor = f; break; }
+      }
+      if (nearFloor === -1) { setStatus('Подойдите к лифту и нажмите F'); return; }
+      if (elevator.moving) { setStatus('Лифт уже едет...'); return; }
+      if (elevator.currentFloor === nearFloor) {
+        setElevatorDoors(nearFloor, true);
+        setStatus(`Двери лифта открыты (этаж ${nearFloor})`);
+        return;
+      }
+      setElevatorDoors(elevator.currentFloor, false);
+      elevator.targetFloor = nearFloor;
+      elevator.moving = true;
+      setStatus(`Лифт вызывается на этаж ${nearFloor}...`);
+    }
+
+    function updateWalker(dt) {
+      if (!walkerEnabled) return;
+      dt = Math.min(dt, 0.05);
+      const speed = (walkerKeys.run ? 60 : 4);
+      const forward = new THREE.Vector3(Math.sin(walkerYaw), 0, Math.cos(walkerYaw));
+      const right = new THREE.Vector3(-forward.z, 0, forward.x);
+      const move = new THREE.Vector3();
+      if (walkerKeys.forward) move.add(forward);
+      if (walkerKeys.back) move.sub(forward);
+      if (walkerKeys.right) move.add(right);
+      if (walkerKeys.left) move.sub(right);
+      if (move.lengthSq() > 0) move.normalize().multiplyScalar(speed * dt);
+
+      const eyeHeight = 1.7;
+      let nextX = camera.position.x;
+      let nextZ = camera.position.z;
+      let nextY = camera.position.y;
+
+      // gravity / jump
+      walkerVelocityY -= 18 * dt;
+      if (walkerKeys.jump && walkerOnGround) {
+        walkerVelocityY = 6.5;
+        walkerOnGround = false;
+      }
+      nextY += walkerVelocityY * dt;
+
+      const moveDist = Math.hypot(move.x, move.z);
+      const stepSize = walkerKeys.run ? 0.5 : 0.25;
+      const steps = Math.max(1, Math.ceil(moveDist / stepSize));
+      const sx = move.x / steps;
+      const sz = move.z / steps;
+
+      for (let i = 0; i < steps; i++) {
+        let tryX = nextX + sx;
+        let tryZ = nextZ + sz;
+        if (blockedByWall(nextX, nextY, nextZ, tryX, tryZ)) {
+          const canX = !blockedByWall(nextX, nextY, nextZ, tryX, nextZ);
+          const canZ = !blockedByWall(nextX, nextY, nextZ, nextX, tryZ);
+          if (canX) tryZ = nextZ;
+          else if (canZ) tryX = nextX;
+          else { tryX = nextX; tryZ = nextZ; }
+        }
+        nextX = tryX;
+        nextZ = tryZ;
+
+        // ground follow - check every substep for walk, every 2nd for run
+        if (!walkerKeys.run || i % 2 === 0 || i === steps - 1) {
+          const probeY = Math.max(nextY, camera.position.y);
+          const maxGroundY = (nextY - eyeHeight) + 0.75;
+          const groundY = getGroundY(nextX, nextZ, probeY, maxGroundY);
+          if (groundY !== null) {
+            const minY = groundY + eyeHeight;
+            const up = minY - nextY;
+            if (up > 0 && up <= 0.75 && walkerVelocityY <= 0) {
+              nextY = minY;
+              walkerVelocityY = 0;
+              walkerOnGround = true;
+            } else if (nextY <= minY) {
+              nextY = minY;
+              walkerVelocityY = 0;
+              walkerOnGround = true;
+            } else {
+              walkerOnGround = false;
+            }
+          } else {
+            walkerOnGround = false;
+          }
+        }
+      }
+
+      // final ground check (handles standing still / falling)
+      if (moveDist === 0) {
+        const probeY = Math.max(nextY, camera.position.y);
+        const maxGroundY = (nextY - eyeHeight) + 0.75;
+        const groundY = getGroundY(nextX, nextZ, probeY, maxGroundY);
+        if (groundY !== null) {
+          const minY = groundY + eyeHeight;
+          if (nextY <= minY) {
+            nextY = minY;
+            walkerVelocityY = 0;
+            walkerOnGround = true;
+          } else {
+            walkerOnGround = false;
+          }
+        } else {
+          walkerOnGround = false;
+        }
+      }
+
+      camera.position.set(nextX, nextY, nextZ);
+      const lookDir = new THREE.Vector3(
+        Math.sin(walkerYaw) * Math.cos(walkerPitch),
+        Math.sin(walkerPitch),
+        Math.cos(walkerYaw) * Math.cos(walkerPitch)
+      );
+      controls.target.copy(camera.position).add(lookDir);
+      camera.lookAt(controls.target);
+    }
+
+    renderer.domElement.addEventListener('click', () => {
+      if (walkerEnabled && document.pointerLockElement !== renderer.domElement) {
+        renderer.domElement.requestPointerLock?.();
+      }
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (!walkerEnabled || document.pointerLockElement !== renderer.domElement) return;
+      walkerYaw -= e.movementX * 0.0022;
+      walkerPitch -= e.movementY * 0.0022;
+      walkerPitch = THREE.MathUtils.clamp(walkerPitch, -1.4, 1.4);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'KeyW') walkerKeys.forward = true;
+      if (e.code === 'KeyS') walkerKeys.back = true;
+      if (e.code === 'KeyA') walkerKeys.left = true;
+      if (e.code === 'KeyD') walkerKeys.right = true;
+      if (e.code === 'Space') walkerKeys.jump = true;
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') walkerKeys.run = true;
+      if (e.code === 'KeyF' && walkerEnabled) { e.preventDefault(); handleElevatorKey(); }
+    });
+    document.addEventListener('keyup', (e) => {
+      if (e.code === 'KeyW') walkerKeys.forward = false;
+      if (e.code === 'KeyS') walkerKeys.back = false;
+      if (e.code === 'KeyA') walkerKeys.left = false;
+      if (e.code === 'KeyD') walkerKeys.right = false;
+      if (e.code === 'Space') walkerKeys.jump = false;
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') walkerKeys.run = false;
+    });
+
+    document.getElementById('btn-default').onclick = setDefaultView;
+    document.getElementById('btn-top').onclick = setTopView;
+    document.getElementById('btn-inside').onclick = () => { if (!wallsTransparent) toggleWalls(); setInteriorView(); };
+    document.getElementById('btn-walk').onclick = toggleWalker;
+    document.getElementById('btn-floor-down').onclick = () => moveCameraY(-getFloorHeight());
+    document.getElementById('btn-floor-up').onclick = () => moveCameraY(getFloorHeight());
+    document.getElementById('btn-walls').onclick = toggleWalls;
+    document.getElementById('btn-xray').onclick = toggleXrayAll;
+    document.getElementById('btn-reset').onclick = () => {
+      if (walkerEnabled) setWalkerEnabled(false);
+      camera.near = 0.1;
+      camera.far = 20000;
+      camera.updateProjectionMatrix();
+      controls.minDistance = 0.5;
+      controls.maxDistance = 20000;
+      wallsTransparent = false;
+      xrayAll = false;
+      document.getElementById('btn-walls').textContent = 'Стены: непрозр.';
+      document.getElementById('btn-walls').classList.remove('active');
+      document.getElementById('btn-xray').textContent = 'Сквозь всё: выкл';
+      document.getElementById('btn-xray').classList.remove('active');
+      applyXrayAll(false);
+      applyWallTransparency(false);
+      setDefaultView();
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (walkerEnabled) return; // WASD handled separately in walker mode
+      if (e.code === 'PageUp') { e.preventDefault(); moveCameraY(getFloorHeight()); }
+      if (e.code === 'PageDown') { e.preventDefault(); moveCameraY(-getFloorHeight()); }
+    });
+    document.addEventListener('pointerlockchange', () => {
+      if (walkerEnabled && document.pointerLockElement !== renderer.domElement) {
+        setStatus('Режим пешехода: клик по сцене для захвата мыши.');
+      }
+    });
+
+    function setStatus(msg) { statusEl.textContent = msg; }
+
+    function clearCurrent() {
+      if (!currentRoot) return;
+      scene.remove(currentRoot);
+      walkableMeshes = [];
+      wallMeshes = [];
+      currentRoot.traverse(obj => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          for (const m of mats) {
+            for (const k of Object.keys(m)) {
+              const v = m[k];
+              if (v && v.isTexture) v.dispose();
+            }
+            m.dispose();
+          }
+        }
+      });
+      currentRoot = null;
+    }
+
+    function frameObject(obj) {
+      const box = new THREE.Box3().setFromObject(obj);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      if (!isFinite(size.lengthSq()) || size.lengthSq() === 0) return;
+      const maxDim = Math.max(size.x, size.y, size.z);
+      const dist = maxDim * 1.4;
+      camera.position.set(center.x + dist, center.y + dist * 0.7, center.z + dist);
+      controls.target.copy(center);
+      controls.update();
+    }
+
+    async function loadScene(entry) {
+      clearCurrent();
+      wallsTransparent = false;
+      xrayAll = false;
+      currentSceneData = null;
+      document.getElementById('btn-walls').textContent = 'Стены: непрозр.';
+      document.getElementById('btn-walls').classList.remove('active');
+      document.getElementById('btn-xray').textContent = 'Сквозь всё: выкл';
+      document.getElementById('btn-xray').classList.remove('active');
+      camera.near = 0.1;
+      camera.far = 20000;
+      camera.updateProjectionMatrix();
+      controls.minDistance = 0.5;
+      controls.maxDistance = 20000;
+      setSceneName(`${entry.id}: ${entry.name}`);
+      setStatus(`Загрузка ${entry.glb}...`);
+      metaEl.textContent = '';
+      try {
+        const glbUrl = new URL(entry.glb, window.location.origin + '/scenes/').toString() + `?v=${Date.now()}`;
+        const gltf = await loader.loadAsync(glbUrl);
+        currentRoot = gltf.scene || gltf.scenes[0];
+        scene.add(currentRoot);
+        frameObject(currentRoot);
+        rebuildCollisionSets();
+        setStatus(`Загружено: ${entry.id}`);
+
+        const sceneJsonUrl = new URL(entry.path, window.location.origin + '/scenes/').toString();
+        try {
+          const resp = await fetch(sceneJsonUrl);
+          if (resp.ok) {
+            const data = await resp.json();
+            currentSceneData = data;
+            const rivers = data?.cityforge?.hydrology?.rivers?.length ?? 0;
+            const mods = data?.cityforge?.terrain?.modifiers?.length ?? 0;
+            const bcount = data?.buildings?.length ?? 0;
+            metaEl.textContent = `id: ${data?.metadata?.levelName || entry.id}\nname: ${data?.metadata?.name || entry.name}\nterrain modifiers: ${mods}\nrivers: ${rivers}\nbuildings: ${bcount}\nglb: ${entry.glb}`;
+            initElevator();
+          }
+        } catch {}
+      } catch (err) {
+        console.error(err);
+        setStatus(`Ошибка загрузки: ${err?.message || err}`);
+      }
+    }
+
+    async function init() {
+      try {
+        const resp = await fetch('/scenes/index.json', { cache: 'no-store' });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status} для /scenes/index.json`);
+        const manifest = await resp.json();
+        const scenes = manifest.scenes || [];
+        if (!scenes.length) { setStatus('В манифесте нет сцен'); return; }
+        listEl.innerHTML = '';
+        scenes.forEach((entry, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'scene-btn';
+          btn.innerHTML = `<div class="scene-id">${entry.id}</div><div class="scene-name">${entry.name || ''}</div>`;
+          btn.onclick = () => {
+            document.querySelectorAll('.scene-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            loadScene(entry);
+          };
+          listEl.appendChild(btn);
+          if (idx === 0) btn.click();
+        });
+      } catch (err) {
+        console.error(err);
+        setStatus('Не удалось загрузить /scenes/index.json. Запустите локальный сервер из C:\\Temp\\005 (см. AGENTS.md).');
+      }
+    }
+
+    function onResize() {
+      const w = wrap.clientWidth;
+      const h = wrap.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+    window.addEventListener('resize', onResize);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = clock.getDelta();
+      updateWalker(dt);
+      updateElevator(dt);
+      updateElevatorHint();
+      if (!walkerEnabled) controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+    init();
+  </script>
+</body>
+</html>

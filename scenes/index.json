@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "scenes": [
+    {
+      "id": "scene-001",
+      "name": "Река, ландшафт и трасса",
+      "path": "./scene-001/scene.json",
+      "glb": "./scene-001/scene.glb",
+      "preview": "./scene-001/render.png"
+    }
+  ]
+}
