@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <title>City Scene Viewer</title>
   <style>
     :root { --bg:#0f1720; --panel:#18232f; --panel2:#223243; --text:#e6edf3; --muted:#9fb0c0; --accent:#5cc8ff; --border:#2c4055; }
@@ -72,6 +73,7 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { parseWalkColliders, stepWalker, sourceYawToViewerYaw, viewerYawToSourceYaw } from './walk-collision.js';
 
     const wrap = document.getElementById('canvas-wrap');
     const statusEl = document.getElementById('status');
@@ -86,7 +88,6 @@
     wrap.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    window.__dbg = { scene, getRoot: () => currentRoot };
     scene.background = new THREE.Color(0xd7e7f5);
 
     const camera = new THREE.PerspectiveCamera(55, wrap.clientWidth / wrap.clientHeight, 0.1, 20000);
@@ -119,6 +120,20 @@
     let walkerVelocityY = 0;
     let walkerOnGround = false;
     const walkerKeys = { forward:false, back:false, left:false, right:false, jump:false, run:false };
+    // Scene-002+ walker path: collider-based simulation loaded from viewer.walk.colliders.
+    // Scenes without it keep the original raycast walker below.
+    let walkColliders = null;
+    let walkState = null;
+
+    window.__dbg = {
+      scene,
+      getCamera: () => camera,
+      walkerKeys,
+      getRoot: () => currentRoot,
+      getWalkColliders: () => walkColliders,
+      getWalkState: () => walkState,
+      setWalkerEnabled: (v) => setWalkerEnabled(v),
+    };
 
     let elevator = null;
     const clock = new THREE.Clock();
@@ -142,6 +157,9 @@
       walkableMeshes = [];
       wallMeshes = [];
       if (!currentRoot) return;
+      // Imported GLB scenes have no named Wall_/Bld_ meshes: treat every vertical
+      // mesh as a wall for the raycast fallback so they never become ghost-passable.
+      const importedScene = !!(currentSceneData && currentSceneData.imports && currentSceneData.imports.length);
       currentRoot.traverse(obj => {
         if (!obj.isMesh) return;
         const n = meshLabel(obj);
@@ -149,6 +167,11 @@
         const isElevDoor = /^ElevatorDoor_/.test(n);
         const isShaft = /^ElevShaft_/.test(n);
         if (/^(Wall_|Bld_|BridgeRail_)/.test(n) || isElevCabinWall || isElevDoor || isShaft) wallMeshes.push(obj);
+        else if (importedScene) {
+          const box = new THREE.Box3().setFromObject(obj);
+          const size = box.getSize(new THREE.Vector3());
+          if (size.y > 0.6 && Math.min(size.x, size.z) > 0.05) wallMeshes.push(obj);
+        }
         if (!/^(Roof_|Wall_|Bld_|Door_|Win_|BridgeRail_)/.test(n) && !isElevCabinWall && !isElevDoor && !isShaft) walkableMeshes.push(obj);
         if (/^Win_/.test(n)) {
           const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
@@ -177,7 +200,17 @@
 
     function setDefaultView() {
       if (!currentRoot) return;
+      if (applyViewerDefaultCamera()) return;
       frameObject(currentRoot);
+    }
+
+    function applyViewerDefaultCamera() {
+      const vc = currentSceneData?.viewer?.defaultCamera;
+      if (!vc || !Array.isArray(vc.position) || !Array.isArray(vc.target)) return false;
+      camera.position.fromArray(vc.position);
+      controls.target.fromArray(vc.target);
+      controls.update();
+      return true;
     }
 
     function setTopView() {
@@ -319,21 +352,59 @@
       document.getElementById('btn-xray').classList.toggle('active', xrayAll);
     }
 
+    function walkerLookDir() {
+      return new THREE.Vector3(
+        Math.sin(walkerYaw) * Math.cos(walkerPitch),
+        Math.sin(walkerPitch),
+        Math.cos(walkerYaw) * Math.cos(walkerPitch)
+      );
+    }
+
+    function initWalkerFromColliders() {
+      if (!walkColliders) return;
+      const sp = walkColliders.spawn;
+      const p = walkColliders.player;
+      walkState = {
+        x: sp.x,
+        y: sp.y,
+        z: sp.z,
+        vy: 0,
+        yaw: sp.yaw,
+        pitch: 0.02,
+        grounded: true,
+        currentFloorIndex: 0,
+      };
+      // Source yaw 0 looks along -Z; the viewer walker yaw 0 looks along +Z.
+      walkerYaw = sourceYawToViewerYaw(sp.yaw);
+      walkerPitch = 0.02;
+      walkerVelocityY = 0;
+      walkerOnGround = true;
+      camera.position.set(walkState.x, walkState.y + p.eyeHeight, walkState.z);
+      controls.target.copy(camera.position).add(walkerLookDir());
+      camera.lookAt(controls.target);
+    }
+
     function setWalkerEnabled(enabled) {
       walkerEnabled = enabled;
       controls.enabled = !enabled;
       document.getElementById('btn-walk').textContent = enabled ? 'Пешеход: вкл' : 'Пешеход: выкл';
       document.getElementById('btn-walk').classList.toggle('active', enabled);
       if (enabled) {
-        // initialize yaw/pitch from current camera direction
-        const dir = new THREE.Vector3();
-        camera.getWorldDirection(dir);
-        walkerYaw = Math.atan2(dir.x, dir.z);
-        walkerPitch = Math.asin(THREE.MathUtils.clamp(dir.y, -1, 1));
-        walkerVelocityY = 0;
-        setStatus('Режим пешехода: клик по сцене для захвата мыши, WASD - ходьба, Space - прыжок, Shift - бег, Esc - выход из захвата.');
+        if (walkColliders) {
+          initWalkerFromColliders();
+          setStatus('Режим пешехода: WASD - ходьба, Shift - бег, Space - прыжок, мышь - обзор. Клик по сцене для захвата мыши, Esc - выход из захвата.');
+        } else {
+          // initialize yaw/pitch from current camera direction
+          const dir = new THREE.Vector3();
+          camera.getWorldDirection(dir);
+          walkerYaw = Math.atan2(dir.x, dir.z);
+          walkerPitch = Math.asin(THREE.MathUtils.clamp(dir.y, -1, 1));
+          walkerVelocityY = 0;
+          setStatus('Режим пешехода: клик по сцене для захвата мыши, WASD - ходьба, Space - прыжок, Shift - бег, Esc - выход из захвата.');
+        }
         if (!xrayAll) { /* keep visibility as is */ }
       } else {
+        walkState = null;
         if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
         setStatus('Режим пешехода выключен.');
       }
@@ -592,6 +663,26 @@
     function updateWalker(dt) {
       if (!walkerEnabled) return;
       dt = Math.min(dt, 0.05);
+
+      if (walkColliders && walkState) {
+        const p = walkColliders.player;
+        walkState.yaw = viewerYawToSourceYaw(walkerYaw);
+        const input = {
+          forward: (walkerKeys.forward ? 1 : 0) - (walkerKeys.back ? 1 : 0),
+          strafe: (walkerKeys.right ? 1 : 0) - (walkerKeys.left ? 1 : 0),
+          sprint: !!walkerKeys.run,
+          jump: !!walkerKeys.jump,
+        };
+        walkState = stepWalker(walkColliders, walkState, input, dt);
+        walkState.pitch = walkerPitch;
+        walkerVelocityY = walkState.vy || 0;
+        walkerOnGround = !!walkState.grounded;
+        camera.position.set(walkState.x, walkState.y + p.eyeHeight, walkState.z);
+        controls.target.copy(camera.position).add(walkerLookDir());
+        camera.lookAt(controls.target);
+        return;
+      }
+
       const speed = (walkerKeys.run ? 60 : 4);
       const forward = new THREE.Vector3(Math.sin(walkerYaw), 0, Math.cos(walkerYaw));
       const right = new THREE.Vector3(-forward.z, 0, forward.x);
@@ -757,6 +848,8 @@
     function setStatus(msg) { statusEl.textContent = msg; }
 
     function clearCurrent() {
+      walkColliders = null;
+      walkState = null;
       if (!currentRoot) return;
       scene.remove(currentRoot);
       walkableMeshes = [];
@@ -790,10 +883,12 @@
     }
 
     async function loadScene(entry) {
+      if (walkerEnabled) setWalkerEnabled(false);
       clearCurrent();
       wallsTransparent = false;
       xrayAll = false;
       currentSceneData = null;
+      grid.visible = true;
       document.getElementById('btn-walls').textContent = 'Стены: непрозр.';
       document.getElementById('btn-walls').classList.remove('active');
       document.getElementById('btn-xray').textContent = 'Сквозь всё: выкл';
@@ -815,17 +910,43 @@
         rebuildCollisionSets();
         setStatus(`Загружено: ${entry.id}`);
 
-        const sceneJsonUrl = new URL(entry.path, window.location.origin + '/scenes/').toString();
+        const sceneJsonUrl = new URL(entry.path, window.location.origin + '/scenes/').toString() + `?v=${Date.now()}`;
         try {
-          const resp = await fetch(sceneJsonUrl);
+          const resp = await fetch(sceneJsonUrl, { cache: 'no-store' });
           if (resp.ok) {
             const data = await resp.json();
             currentSceneData = data;
+            rebuildCollisionSets();
             const rivers = data?.cityforge?.hydrology?.rivers?.length ?? 0;
             const mods = data?.cityforge?.terrain?.modifiers?.length ?? 0;
             const bcount = data?.buildings?.length ?? 0;
             metaEl.textContent = `id: ${data?.metadata?.levelName || entry.id}\nname: ${data?.metadata?.name || entry.name}\nterrain modifiers: ${mods}\nrivers: ${rivers}\nbuildings: ${bcount}\nglb: ${entry.glb}`;
+            if (data?.viewer?.hideGrid) grid.visible = false;
+            applyViewerDefaultCamera();
             initElevator();
+            const walkCfg = data?.viewer?.walk;
+            if (walkCfg && walkCfg.colliders) {
+              const colBase = new URL(walkCfg.colliders, sceneJsonUrl).toString();
+              const colUrl = colBase + (colBase.includes('?') ? '&' : '?') + `v=${Date.now()}`;
+              try {
+                const colResp = await fetch(colUrl, { cache: 'no-store' });
+                if (!colResp.ok) throw new Error(`HTTP ${colResp.status} для ${walkCfg.colliders}`);
+                const rawCol = await colResp.json();
+                const parsed = parseWalkColliders(rawCol);
+                if (walkCfg.spawn && typeof walkCfg.spawn === 'object') Object.assign(parsed.spawn, walkCfg.spawn);
+                walkColliders = parsed;
+                walkState = null;
+                metaEl.textContent += `\ncollision: ${walkCfg.colliders} (${parsed.solids.length} блоков)`;
+                setStatus(`Загружено: ${entry.id} — коллизии пешехода активны (${parsed.solids.length} блоков).`);
+              } catch (colErr) {
+                console.error('Коллайдеры пешехода не загружены, включён raycast-резерв:', colErr);
+                walkColliders = null;
+                walkState = null;
+                metaEl.textContent += `\ncollision: РЕЗЕРВ (raycast) — ${walkCfg.colliders} не загружен!`;
+                setStatus(`ВНИМАНИЕ: не загружены коллайдеры ${walkCfg.colliders}; включён резервный raycast. Перезагрузите страницу (Ctrl+F5).`);
+                if (walkerEnabled) setWalkerEnabled(false);
+              }
+            }
           }
         } catch {}
       } catch (err) {

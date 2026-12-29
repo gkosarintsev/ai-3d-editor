@@ -1,0 +1,159 @@
+{
+  "$schema": "../../src/levels/level-v4.schema.json",
+  "kind": "cityforge",
+  "schemaVersion": 4,
+  "metadata": {
+    "levelName": "scene-002",
+    "name": "Сцена 002: Букингемский дворец",
+    "hint": "Импортированная 3D-модель Buckingham Palace 3D: дворец, двор, ограда, Мемориал Виктории, парки и Мэлл.",
+    "units": "meters",
+    "notes": "Перенос из docs/buckingham-palace-3d: все пять итераций детализации, 862 объекта (574 mesh-ресурса + инстансы) и 13 процедурных PBR-текстур. GLB, PNG-текстуры и colliders.json (коллизии пешехода) сгенерированы tools/buckingham-export; scene.blend/render.png собраны из scene.glb."
+  },
+  "ground": {
+    "y": 0,
+    "size": 880,
+    "color": 4745273
+  },
+  "buildings": [],
+  "sky": {
+    "sky": "#6f9bc4",
+    "fog": {
+      "color": "#d4dfe9",
+      "near": 240,
+      "far": 1400
+    },
+    "sun": {
+      "color": "#fff5e4",
+      "intensity": 2.25,
+      "position": [85, 96, 95]
+    },
+    "hemi": {
+      "sky": "#bfd7f0",
+      "ground": "#7a7568",
+      "intensity": 1.0
+    }
+  },
+  "gameplay": {
+    "goal": "exit",
+    "spawn": { "x": 0, "z": 150 },
+    "exit": { "x": 0, "z": 150 },
+    "exitRadius": 6
+  },
+  "stream": {
+    "chunk": 256,
+    "keep": 1,
+    "aheadMin": 100,
+    "aheadMax": 400,
+    "budgetMs": 120
+  },
+  "viewer": {
+    "hideGrid": true,
+    "defaultCamera": {
+      "position": [52, 74, 224],
+      "target": [-4, 8, 22]
+    },
+    "walk": {
+      "colliders": "./colliders.json"
+    }
+  },
+  "imports": [
+    {
+      "id": "buckingham_palace",
+      "type": "glb",
+      "src": "./scene.glb",
+      "source": "docs/buckingham-palace-3d",
+      "textures": "./textures",
+      "iterations": [1, 2, 3, 4, 5]
+    }
+  ],
+  "preview": {
+    "engine": "BLENDER_EEVEE",
+    "resolution": [1600, 900],
+    "samples": 16,
+    "worldColor": "#9fb6c9",
+    "camera": {
+      "position": [220, -300, 140],
+      "target": [0, -35, 12],
+      "lens": 38
+    },
+    "sun": {
+      "energy": 3.0,
+      "rotation": [50, -15, 35]
+    },
+    "fill": {
+      "energy": 1500,
+      "size": 250,
+      "location": [-220, 160, 180],
+      "rotation": [55, 0, -135]
+    }
+  },
+  "cityforge": {
+    "format": "cityforge",
+    "version": "0.1",
+    "world": {
+      "units": "meters",
+      "coordinateSystem": { "type": "local", "handedness": "right", "up": "Y" },
+      "origin": [0, 0, 0],
+      "bounds": { "min": [-460, -1, -460], "max": [420, 60, 460] }
+    },
+    "assets": [
+      {
+        "id": "buckingham.palace",
+        "kind": "prefab",
+        "generator": "buckingham-palace-3d/threejs",
+        "geometry": { "source": "./scene.glb" },
+        "bounds": [880, 60, 880],
+        "parameters": {
+          "sourceRoot": "docs/buckingham-palace-3d",
+          "iterations": [1, 2, 3, 4, 5],
+          "textureCount": 13,
+          "textureDir": "./textures"
+        }
+      }
+    ],
+    "terrain": {
+      "base": {
+        "type": "heightfield",
+        "source": "procedural",
+        "resolution": 2
+      },
+      "modifiers": []
+    },
+    "hydrology": {
+      "rivers": [],
+      "lakes": []
+    },
+    "networks": {
+      "roads": { "nodes": [], "segments": [], "junctions": [] },
+      "railways": { "nodes": [], "segments": [], "junctions": [] },
+      "paths": { "nodes": [], "segments": [], "junctions": [] }
+    },
+    "structures": {
+      "bridges": [],
+      "tunnels": []
+    },
+    "instances": [],
+    "chunks": []
+  },
+  "generator": {
+    "generatorVersion": "0.1.0",
+    "seed": 2,
+    "deterministic": true,
+    "profile": "scene-002-buckingham-palace",
+    "stages": [
+      { "id": "import", "enabled": true },
+      { "id": "export", "enabled": true }
+    ],
+    "layers": [],
+    "budgets": {},
+    "districts": [],
+    "profiles": {},
+    "catalogs": {},
+    "refs": {},
+    "policies": {},
+    "landscape": { "generate": false, "profileDriven": false },
+    "transport": { "generate": false }
+  },
+  "navEdgeProbe": 1.2,
+  "bodyProbe": 1.2
+}

@@ -301,6 +301,25 @@ def get_road_segments(scene: dict) -> list[dict]:
     return scene.get("cityforge", {}).get("networks", {}).get("roads", {}).get("segments", [])
 
 
+def get_imports(scene: dict) -> list[dict]:
+    return scene.get("imports", []) or []
+
+
+def import_scene_glbs(scene_dir: Path, scene: dict) -> int:
+    """Import externally-generated GLB models for scenes that are not rebuilt by bpy."""
+    imported = 0
+    for item in get_imports(scene):
+        if item.get("type", "glb") != "glb":
+            continue
+        src = scene_dir / str(item.get("src", ""))
+        if not src.exists():
+            raise FileNotFoundError(f"Imported GLB not found: {src}")
+        bpy.ops.import_scene.gltf(filepath=str(src))
+        imported += 1
+        print("IMPORTED:", src)
+    return imported
+
+
 def get_bridges(scene: dict) -> list[dict]:
     return scene.get("cityforge", {}).get("structures", {}).get("bridges", [])
 
@@ -1388,6 +1407,7 @@ def build_buildings(scene: dict) -> list[bpy.types.Object]:
 # -----------------------------
 
 def setup_camera_and_light(scene: dict) -> None:
+    preview = scene.get("preview", {}) or {}
     city = scene.get("cityforge", {})
     bounds = city.get("world", {}).get("bounds", {})
     bmin = bounds.get("min", [-256, -256, -40])
@@ -1396,28 +1416,52 @@ def setup_camera_and_light(scene: dict) -> None:
     cy = (bmin[1] + bmax[1]) / 2
     cz = (bmin[2] + bmax[2]) / 2
 
+    cam_cfg = preview.get("camera", {}) or {}
     cam_data = bpy.data.cameras.new("Camera")
     cam = bpy.data.objects.new("Camera", cam_data)
     bpy.context.collection.objects.link(cam)
-    cam.location = (cx + 360, cy - 320, cz + 240)
-    direction = (cx - cam.location.x, cy - cam.location.y, cz - cam.location.z)
+    if cam_cfg:
+        cam.location = tuple(cam_cfg.get("position", [cx + 360, cy - 320, cz + 240]))
+        target = tuple(cam_cfg.get("target", [cx, cy, cz]))
+        cam_data.lens = float(cam_cfg.get("lens", 50.0))
+    else:
+        cam.location = (cx + 360, cy - 320, cz + 240)
+        target = (cx, cy, cz)
+    direction = (target[0] - cam.location.x, target[1] - cam.location.y, target[2] - cam.location.z)
     import mathutils
     vec = mathutils.Vector(direction).normalized()
     cam.rotation_euler = vec.to_track_quat('-Z', 'Y').to_euler()
     bpy.context.scene.camera = cam
 
+    sun_cfg = preview.get("sun", {}) or {}
     sun_data = bpy.data.lights.new("Sun", type='SUN')
-    sun_data.energy = 3.0
+    sun_data.energy = float(sun_cfg.get("energy", 3.0))
     sun = bpy.data.objects.new("Sun", sun_data)
     bpy.context.collection.objects.link(sun)
-    sun.rotation_euler = (math.radians(55), math.radians(-20), math.radians(35))
+    sun_rot = sun_cfg.get("rotation", [55, -20, 35])
+    sun.rotation_euler = tuple(math.radians(float(v)) for v in sun_rot)
 
+    fill_cfg = preview.get("fill", {}) or {}
     fill = bpy.data.lights.new("Fill", type='AREA')
-    fill.energy = 500
+    fill.energy = float(fill_cfg.get("energy", 500.0))
+    if hasattr(fill, "size"):
+        fill.size = float(fill_cfg.get("size", 250.0))
     fill_obj = bpy.data.objects.new("Fill", fill)
     bpy.context.collection.objects.link(fill_obj)
-    fill_obj.location = (cx - 200, cy + 200, cz + 180)
-    fill_obj.rotation_euler = (math.radians(60), 0, math.radians(-135))
+    fill_obj.location = tuple(fill_cfg.get("location", [cx - 200, cy + 200, cz + 180]))
+    fill_rot = fill_cfg.get("rotation", [60, 0, -135])
+    fill_obj.rotation_euler = tuple(math.radians(float(v)) for v in fill_rot)
+
+    world_color = preview.get("worldColor")
+    if world_color:
+        world = bpy.data.worlds.get("World") or bpy.data.worlds.new("World")
+        bpy.context.scene.world = world
+        world.use_nodes = True
+        bg = world.node_tree.nodes.get("Background")
+        if bg:
+            r, g, b = hex_to_rgb(world_color)
+            bg.inputs["Color"].default_value = (r, g, b, 1.0)
+            bg.inputs["Strength"].default_value = 1.0
 
 
 def export_glb(path: Path) -> None:
@@ -1431,12 +1475,23 @@ def export_glb(path: Path) -> None:
     )
 
 
-def render_preview(path: Path) -> None:
+def render_preview(path: Path, scene_data: dict | None = None) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     scene = bpy.context.scene
-    scene.render.engine = 'BLENDER_WORKBENCH'
-    scene.render.resolution_x = 1600
-    scene.render.resolution_y = 900
+    preview = (scene_data or {}).get("preview", {}) or {}
+    engine = preview.get("engine", "BLENDER_WORKBENCH")
+    try:
+        scene.render.engine = engine
+    except TypeError:
+        print(f"[render] engine {engine} unavailable, falling back to BLENDER_EEVEE")
+        scene.render.engine = 'BLENDER_EEVEE'
+    res = preview.get("resolution", [1600, 900])
+    scene.render.resolution_x = int(res[0])
+    scene.render.resolution_y = int(res[1])
+    scene.render.resolution_percentage = 100
+    samples = preview.get("samples")
+    if samples and hasattr(scene, "eevee"):
+        scene.eevee.taa_render_samples = int(samples)
     scene.render.filepath = str(path)
     scene.render.image_settings.file_format = 'PNG'
     if hasattr(scene, 'display_settings'):
@@ -1462,6 +1517,22 @@ def main():
     scene_dir = args.scene_dir.resolve()
     data = load_scene(scene_dir)
 
+    imports = get_imports(data)
+    if imports:
+        clear_scene()
+        imported = import_scene_glbs(scene_dir, data)
+        setup_camera_and_light(data)
+        save_blend(scene_dir / "scene.blend")
+        if not args.no_render:
+            render_preview(scene_dir / "render.png", data)
+        print("SCENE:", scene_dir)
+        print("IMPORTED_MODELS:", imported)
+        print("OBJECTS:", len(bpy.data.objects))
+        print("GLB (source, untouched):", scene_dir / "scene.glb")
+        print("BLEND:", scene_dir / "scene.blend")
+        print("RENDER:", scene_dir / "render.png")
+        return
+
     clear_scene()
 
     road_profiles = build_road_profiles(data)
@@ -1480,7 +1551,7 @@ def main():
     save_blend(scene_dir / "scene.blend")
     export_glb(scene_dir / "scene.glb")
     if not args.no_render:
-        render_preview(scene_dir / "render.png")
+        render_preview(scene_dir / "render.png", data)
 
     print("SCENE:", scene_dir)
     print("ROAD_PROFILES:", len(road_profiles))

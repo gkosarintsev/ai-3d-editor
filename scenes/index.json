@@ -7,6 +7,13 @@
       "path": "./scene-001/scene.json",
       "glb": "./scene-001/scene.glb",
       "preview": "./scene-001/render.png"
+    },
+    {
+      "id": "scene-002",
+      "name": "Букингемский дворец",
+      "path": "./scene-002/scene.json",
+      "glb": "./scene-002/scene.glb",
+      "preview": "./scene-002/render.png"
     }
   ]
 }

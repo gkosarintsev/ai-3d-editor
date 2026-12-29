@@ -1,0 +1,16 @@
+{
+  "name": "buckingham-export",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Exports the procedural Buckingham Palace 3D scene to GLB with textures.",
+  "scripts": {
+    "export": "node build.mjs",
+    "verify": "node verify-colliders.mjs"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^0.1.80",
+    "esbuild": "^0.25.6",
+    "three": "^0.187.0"
+  }
+}

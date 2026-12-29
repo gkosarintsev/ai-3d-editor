@@ -59,3 +59,4 @@ python .\scripts\validate_scene.py .\scenes\scene-001
 - [docs/roads.md](docs/roads.md) — дороги.
 - [docs/bridges.md](docs/bridges.md) — мосты.
 - [docs/rivers.md](docs/rivers.md) — реки и пойма.
+- [docs/walker.md](docs/walker.md) — режим пешехода и коллизии (`colliders.json`, `viewer/walk-collision.js`).
