@@ -1,0 +1,216 @@
+{
+  "$schema": "../../src/levels/level-v4.schema.json",
+  "kind": "cityforge",
+  "schemaVersion": 4,
+  "metadata": {
+    "levelName": "scene-007",
+    "name": "Тест: один жилой дом (фундамент/крыша/окна/двери)",
+    "hint": "Проверка прилегания фундамента, крыши, окон и дверей к корпусу дома.",
+    "units": "meters"
+  },
+  "ground": {
+    "y": 0,
+    "size": 200,
+    "color": 4745273
+  },
+  "buildings": [
+    {
+      "id": "bld_house_01",
+      "name": "Жилой дом 01",
+      "buildingType": "residential_multistory",
+      "isEnterable": true,
+      "floorsCount": 3,
+      "floorHeight": 3.2,
+      "width": 14,
+      "length": 18,
+      "position": {
+        "x": 0,
+        "z": 0
+      },
+      "rotation": 0,
+      "foundation": "terrain",
+      "facadeMaterial": "concrete",
+      "wallColor": "#c8ccd2",
+      "roof": {
+        "type": "flat",
+        "parapet": 0.6
+      },
+      "entrances": 1,
+      "params": {
+        "windowSpacing": 3.0,
+        "windowWidth": 1.2,
+        "windowHeight": 1.6,
+        "sillHeight": 0.9,
+        "entrance": {
+          "edge": 0,
+          "offset": 2.0,
+          "width": 1.4,
+          "height": 2.4
+        },
+        "stairs": {
+          "offset": 6.0,
+          "offsetZ": 1.0,
+          "openingWidth": 2.6,
+          "openingLength": 4.6
+        }
+      }
+    }
+  ],
+  "gameplay": {
+    "goal": "exit",
+    "spawn": {
+      "x": 0,
+      "z": 30
+    },
+    "exit": {
+      "x": 0,
+      "z": 30
+    },
+    "exitRadius": 6
+  },
+  "preview": {
+    "engine": "BLENDER_EEVEE",
+    "resolution": [
+      1600,
+      900
+    ],
+    "samples": 32,
+    "worldColor": "#9fb6c9",
+    "camera": {
+      "position": [
+        28,
+        -28,
+        22
+      ],
+      "target": [
+        0,
+        4,
+        0
+      ],
+      "lens": 42
+    },
+    "sun": {
+      "energy": 3.0,
+      "rotation": [
+        50,
+        -15,
+        35
+      ]
+    },
+    "fill": {
+      "energy": 800,
+      "size": 200,
+      "location": [
+        -60,
+        60,
+        80
+      ],
+      "rotation": [
+        55,
+        0,
+        -135
+      ]
+    }
+  },
+  "cityforge": {
+    "format": "cityforge",
+    "version": "0.1",
+    "world": {
+      "units": "meters",
+      "coordinateSystem": {
+        "type": "local",
+        "handedness": "right",
+        "up": "Y"
+      },
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -100,
+          -20,
+          -100
+        ],
+        "max": [
+          100,
+          80,
+          100
+        ]
+      }
+    },
+    "assets": [],
+    "terrain": {
+      "base": {
+        "type": "heightfield",
+        "source": "procedural",
+        "resolution": 2
+      }
+    },
+    "hydrology": {
+      "rivers": [],
+      "lakes": []
+    },
+    "networks": {
+      "roads": {
+        "nodes": [],
+        "segments": [],
+        "junctions": []
+      },
+      "railways": {
+        "nodes": [],
+        "segments": [],
+        "junctions": []
+      },
+      "paths": {
+        "nodes": [],
+        "segments": [],
+        "junctions": []
+      }
+    },
+    "structures": {
+      "bridges": [],
+      "tunnels": []
+    },
+    "instances": [],
+    "chunks": []
+  },
+  "generator": {
+    "generatorVersion": "0.1.0",
+    "seed": 17,
+    "deterministic": true,
+    "profile": "scene-007-single-house",
+    "stages": [
+      {
+        "id": "terrain",
+        "enabled": true
+      },
+      {
+        "id": "hydrology",
+        "enabled": true
+      },
+      {
+        "id": "roads",
+        "enabled": false
+      },
+      {
+        "id": "buildings",
+        "enabled": true
+      },
+      {
+        "id": "export",
+        "enabled": true
+      }
+    ],
+    "landscape": {
+      "generate": true,
+      "profileDriven": false
+    },
+    "transport": {
+      "generate": false
+    }
+  },
+  "navEdgeProbe": 1.2,
+  "bodyProbe": 1.2
+}

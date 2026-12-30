@@ -200,6 +200,91 @@ def validate(scene_dir: Path, repo_root: Path) -> list[dict]:
         if not (scene_dir / rel).exists():
             warn("artifacts.missing", f"Generated artifact missing: {rel} (run generate_scene.py)")
 
+    # Rule: palace_facade validation (new building type)
+    city = data.get("cityforge", {})
+    for b in data.get("buildings", []):
+        btype = b.get("buildingType", "")
+        # Check required top-level keys
+        if btype == "palace_facade":
+            # Required fields
+            missing = []
+            if not b.get("id"): missing.append("id")
+            if not b.get("name"): missing.append("name")
+            if not b.get("buildingType"): missing.append("buildingType")
+            if not b.get("floorsCount"): missing.append("floorsCount")
+            elif not (isinstance(b["floorsCount"], int) and 1 <= b["floorsCount"] <= 30): missing.append("floorsCount out of range (1-30)")
+            if not b.get("floorHeight"): missing.append("floorHeight")
+            elif btype == "palace_facade":
+                # palace_facade allows lower floor-to-floor heights (royal palaces vary)
+                if not (isinstance(b["floorHeight"], (int, float)) and 0.1 <= b["floorHeight"] <= 8.0): missing.append("floorHeight out of range (0.1-8.0 for palace_facade)")
+            else:
+                if not (isinstance(b["floorHeight"], (int, float)) and 2.4 <= b["floorHeight"] <= 8.0): missing.append("floorHeight out of range (2.4-8.0)")
+            if not b.get("width") or b.get("width") <= 0: missing.append("width missing or <= 0")
+            if not b.get("length") or b.get("length") <= 0: missing.append("length missing or <= 0")
+            if not b.get("position"): missing.append("position")
+            elif not all(k in b["position"] for k in ("x", "z")): missing.append("position missing x or z")
+            if "rotation" not in b: missing.append("rotation")
+            # params validation
+            params = b.get("params", {}) or {}
+            if not params.get("plinthHeight"): missing.append("params.plinthHeight missing")
+            elif not (isinstance(params["plinthHeight"], (int, float)) and 0 <= params["plinthHeight"] <= 5): missing.append("params.plinthHeight out of range (0-5)")
+            if params.get("corniceHeight") is None: missing.append("params.corniceHeight missing")
+            elif not (isinstance(params["corniceHeight"], (int, float)) and 0 <= params["corniceHeight"] <= 5): missing.append("params.corniceHeight out of range (0-5)")
+            # arches
+            arches = params.get("arches", []) or []
+            for i, a in enumerate(arches):
+                if not all(k in a for k in ("x", "width", "height")): missing.append(f"arches[{i}] missing x/width/height")
+                elif not (isinstance(a["width"], (int, float)) and a["width"] > 0): missing.append(f"arches[{i}].width must be > 0")
+                elif not (isinstance(a["height"], (int, float)) and a["height"] > 0): missing.append(f"arches[{i}].height must be > 0")
+            # windows (optional for palace_facade; required for residential_multistory)
+            win = params.get("windows", {}) or {}
+            # empty windows dict is OK for palace_facade (e.g. memorial, wings without glazing)
+            if btype != "palace_facade":
+                if not win or not all(k in win for k in ("rows", "cols", "width", "height", "sillY", "spacingX", "spacingY")): missing.append("params.windows missing required keys")
+                else:
+                    if not (isinstance(win["rows"], int) and 0 <= win["rows"] <= 30): missing.append("params.windows.rows out of range (0-30)")
+                    elif not (isinstance(win["cols"], int) and win["cols"] > 0): missing.append("params.windows.cols must be > 0")
+                    elif not (isinstance(win["width"], (int, float)) and win["width"] > 0): missing.append("params.windows.width must be > 0")
+                    elif not (isinstance(win["height"], (int, float)) and win["height"] > 0): missing.append("params.windows.height must be > 0")
+                    elif not (isinstance(win["sillY"], (int, float)) and win["sillY"] >= 0): missing.append("params.windows.sillY must be >= 0")
+                    elif not (isinstance(win["spacingX"], (int, float)) and win["spacingX"] > 0): missing.append("params.windows.spacingX must be > 0")
+                    elif not (isinstance(win["spacingY"], (int, float)) and win["spacingY"] > 0): missing.append("params.windows.spacingY must be > 0")
+            else:
+                # palace_facade: empty windows dict is permitted; if present, must have all keys
+                if not win or not all(k in win for k in ("rows", "cols", "width", "height", "sillY", "spacingX", "spacingY")): 
+                    # empty windows is fine for palace_facade; only warn if non-empty but missing keys
+                    if win: missing.append("params.windows missing required keys (palace_facade)")
+                else:
+                    if not (isinstance(win["rows"], int) and 0 <= win["rows"] <= 30): missing.append("params.windows.rows out of range (0-30 for palace_facade)")
+                    elif not (isinstance(win["cols"], int) and win["cols"] > 0): missing.append("params.windows.cols must be > 0 for palace_facade")
+                    elif not (isinstance(win["width"], (int, float)) and win["width"] > 0): missing.append("params.windows.width must be > 0 for palace_facade")
+                    elif not (isinstance(win["height"], (int, float)) and win["height"] > 0): missing.append("params.windows.height must be > 0 for palace_facade")
+                    elif not (isinstance(win["sillY"], (int, float)) and win["sillY"] >= 0): missing.append("params.windows.sillY must be >= 0 for palace_facade")
+                    elif not (isinstance(win["spacingX"], (int, float)) and win["spacingX"] > 0): missing.append("params.windows.spacingX must be > 0 for palace_facade")
+                    elif not (isinstance(win["spacingY"], (int, float)) and win["spacingY"] > 0): missing.append("params.windows.spacingY must be > 0 for palace_facade")
+            # columns
+            columns = params.get("columns", []) or []
+            for i, c in enumerate(columns):
+                if not all(k in c for k in ("x", "radius", "height")): missing.append(f"columns[{i}] missing x/radius/height")
+                elif not (isinstance(c["radius"], (int, float)) and c["radius"] > 0): missing.append(f"columns[{i}].radius must be > 0")
+                elif not (isinstance(c["height"], (int, float)) and c["height"] > 0): missing.append(f"columns[{i}].height must be > 0")
+            # landscapeObjects
+            landscapeObjs = params.get("landscapeObjects", []) or []
+            valid_models = {"concrete_pillar", "lamp_post", "tree", "bench", "bollard", "vent", "ac_unit", "antenna", "water_tank", "wire_spool", "barrier", "container", "market_stall", "av_pad"}
+            for i, lo in enumerate(landscapeObjs):
+                if not all(k in lo for k in ("id", "model", "position", "rotation")): missing.append(f"landscapeObjects[{i}] missing required keys")
+                elif lo.get("model") not in valid_models: missing.append(f"landscapeObjects[{i}].model '{lo.get('model')}' not in valid models")
+                else:
+                    # position
+                    pos = lo.get("position", {})
+                    if not all(k in pos for k in ("x", "y", "z")): missing.append(f"landscapeObjects[{i}].position missing x/y/z")
+                    # rotation
+                    rot = lo.get("rotation", {})
+                    if not all(k in rot for k in ("x", "y", "z")): missing.append(f"landscapeObjects[{i}].rotation missing x/y/z")
+
+            if missing:
+                warn("palace_facade.param", f"palace_facade building {b.get('id','?')} has validation issues: {', '.join(missing)}")
+
     return issues
 
 

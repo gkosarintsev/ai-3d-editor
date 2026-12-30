@@ -633,7 +633,8 @@ def build_terrain(scene: dict, road_profiles: list[dict], bridge_intervals_all: 
     mat.use_nodes = True
     bsdf = mat.node_tree.nodes.get("Principled BSDF")
     if bsdf:
-        bsdf.inputs["Base Color"].default_value = (0.28, 0.36, 0.20, 1.0)
+        gc = hex_to_rgb(scene.get("ground", {}).get("color", "#4b7038"))
+        bsdf.inputs["Base Color"].default_value = (gc[0] * 0.9, gc[1] * 1.15, gc[2] * 0.85, 1.0)
         bsdf.inputs["Roughness"].default_value = 0.95
     obj.data.materials.append(mat)
     for p in obj.data.polygons:
@@ -760,15 +761,32 @@ def build_roads(scene: dict, road_profiles: list[dict], bridge_intervals_all: li
             if obj:
                 objs.append(obj)
 
-    # material
-    mat = bpy.data.materials.new(name="RoadMaterial")
-    mat.use_nodes = True
-    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    # material (supports per-segment color from scene.json, e.g. red Mall road)
+    seg_colors = {s.get("id"): s.get("color") for s in scene.get("cityforge", {}).get("networks", {}).get("roads", {}).get("segments", [])}
+    mats = {}
+    default_mat = bpy.data.materials.new(name="RoadMaterial")
+    default_mat.use_nodes = True
+    bsdf = default_mat.node_tree.nodes.get("Principled BSDF")
     if bsdf:
         bsdf.inputs["Base Color"].default_value = (0.18, 0.18, 0.20, 1.0)
         bsdf.inputs["Roughness"].default_value = 0.85
     for obj in objs:
         if obj.name.startswith("Road_"):
+            # name format: Road_<segment_id>_<index> (segment_id may contain underscores)
+            rest = obj.name[len("Road_"):]
+            seg_id = rest.rsplit("_", 1)[0] if "_" in rest else rest
+            c = seg_colors.get(seg_id)
+            mat = default_mat
+            if c:
+                if c not in mats:
+                    m = bpy.data.materials.new(name=f"RoadMaterial_{seg_id}")
+                    m.use_nodes = True
+                    b = m.node_tree.nodes.get("Principled BSDF")
+                    if b:
+                        b.inputs["Base Color"].default_value = (*hex_to_rgb(c), 1.0)
+                        b.inputs["Roughness"].default_value = 0.85
+                    mats[c] = m
+                mat = mats[c]
             obj.data.materials.append(mat)
             for p in obj.data.polygons:
                 p.use_smooth = False
@@ -855,11 +873,12 @@ def build_bridges(scene: dict, road_profiles: list[dict], bridge_intervals_all: 
                 ground_y = base_terrain_height(x, z, scene)
                 pier_h = deck_y - ground_y
                 if 0.5 < pier_h < max_h:
-                    bpy.ops.mesh.primitive_cube_add(size=1, location=(x, z, ground_y + pier_h / 2 - deck_th / 2))
-                    pier = bpy.context.active_object
-                    pier.name = f"BridgePier_{iv['bridge'].get('id','bridge')}_{pier_idx}"
-                    pier.scale = (pw, pd, pier_h)
-                    pier.data.materials.append(pier_mat)
+                    pier = _add_box(
+                        f"BridgePier_{iv['bridge'].get('id','bridge')}_{pier_idx}",
+                        (x, z, ground_y + pier_h / 2 - deck_th / 2),
+                        (pw, pd, pier_h),
+                        material=pier_mat,
+                    )
                     objs.append(pier)
                     pier_idx += 1
             s += every
@@ -929,16 +948,25 @@ def _terrain_height_at_footprint(fp: list[tuple[float, float]], scene: dict) -> 
 
 
 def _add_box(name: str, location: tuple[float, float, float], scale: tuple[float, float, float], rotation=(0, 0, 0), material=None):
-    bpy.ops.mesh.primitive_cube_add(size=1, location=location)
-    obj = bpy.context.active_object
-    obj.name = name
-    obj.scale = scale
-    obj.rotation_euler = rotation
+    # Fast path: direct mesh creation (no bpy.ops) for scenes with many boxes.
+    import bmesh
+    from mathutils import Euler, Matrix
+    mesh = bpy.data.meshes.new(name + "_mesh")
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    sx, sy, sz = scale
+    mat = (
+        Matrix.Translation(location)
+        @ Euler(rotation, 'XYZ').to_matrix().to_4x4()
+        @ Matrix.Diagonal((sx, sy, sz, 1.0))
+    )
+    bmesh.ops.transform(bm, matrix=mat, verts=bm.verts)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
     if material is not None:
-        if obj.data.materials:
-            obj.data.materials[0] = material
-        else:
-            obj.data.materials.append(material)
+        obj.data.materials.append(material)
     return obj
 
 
@@ -1069,6 +1097,7 @@ def build_residential_multistory(b: dict, scene: dict) -> list[bpy.types.Object]
         # door opening on selected edge at ground floor
         openings = []
         door_openings = []
+        window_openings = []
         if i == ent_edge:
             door_op = {"y0": base_y, "y1": base_y + ent_h, "d0": ent_offset, "d1": ent_offset + ent_w}
             openings.append(door_op)
@@ -1086,7 +1115,9 @@ def build_residential_multistory(b: dict, scene: dict) -> list[bpy.types.Object]
                 d = margin + k * win_spacing
                 if i == ent_edge and f == 0 and ent_offset - 0.4 <= d <= ent_offset + ent_w + 0.4:
                     continue
-                openings.append({"y0": wy0, "y1": wy1, "d0": d - win_w / 2, "d1": d + win_w / 2})
+                wop = {"y0": wy0, "y1": wy1, "d0": d - win_w / 2, "d1": d + win_w / 2}
+                openings.append(wop)
+                window_openings.append(wop)
 
         # Build wall panels around openings by vertical/horizontal splits
         panels = [(base_y, base_y + total_h, 0.0, edge_len)]
@@ -1133,12 +1164,47 @@ def build_residential_multistory(b: dict, scene: dict) -> list[bpy.types.Object]
                 # Open inward by 90 degrees around hinge on the left side
                 hinge_x = x1 + etx * hinge_d
                 hinge_z = z1 + etz * hinge_d
-                inward_x, inward_z = -enx, -enz
+                inward_x, inward_z = enx, enz  # en is interior normal; door opens inward, seated at hinge
                 cx = hinge_x + inward_x * (leaf_w / 2)
                 cz = hinge_z + inward_z * (leaf_w / 2)
                 cy = (oy0 + oy1) / 2
                 door_rot = (0, 0, math.atan2(inward_z, inward_x))
                 objs.append(_add_box(f"Door_{b.get('id','bld')}", (cx, cz, cy), (leaf_w, leaf_t, leaf_h), door_rot, door_mat))
+                # door frame seated into wall opening (never detached)
+                frame_t = 0.08
+                frame_w = 0.1
+                fcx = x1 + etx * ((od0 + od1) / 2)
+                fcz = z1 + etz * ((od0 + od1) / 2)
+                for side_d in (od0 + frame_w / 2, od1 - frame_w / 2):
+                    fx = x1 + etx * side_d
+                    fz = z1 + etz * side_d
+                    objs.append(_add_box(f"DoorFrame_{b.get('id','bld')}", (fx, fz, (oy0 + oy1) / 2),
+                                         (frame_w, wall_th + 0.04, ph), rot, door_mat))
+                objs.append(_add_box(f"DoorFrame_{b.get('id','bld')}", (fcx, fcz, oy1 - frame_w / 2),
+                                     (pw, wall_th + 0.04, frame_w), rot, door_mat))
+
+        # window glass seated inside each wall opening
+        for wi, op in enumerate(window_openings):
+            od0, od1 = max(0.0, op["d0"]), min(edge_len, op["d1"])
+            oy0, oy1 = op["y0"], op["y1"]
+            pw = od1 - od0
+            ph = oy1 - oy0
+            if pw <= 0.05 or ph <= 0.05:
+                continue
+            gx = x1 + etx * ((od0 + od1) / 2)
+            gz = z1 + etz * ((od0 + od1) / 2)
+            gy = (oy0 + oy1) / 2
+            objs.append(_add_box(f"Win_{b.get('id','bld')}_{i}_{wi}", (gx, gz, gy),
+                                 (pw - 0.06, 0.06, ph - 0.06), rot, window_mat))
+            # thin frame around glass seated into wall
+            ft = 0.07
+            for sd in (od0 + ft / 2, od1 - ft / 2):
+                objs.append(_add_box(f"WinFrame_{b.get('id','bld')}_{i}_{wi}",
+                                     (x1 + etx * sd, z1 + etz * sd, gy),
+                                     (ft, wall_th + 0.02, ph), rot, slab_mat))
+            for sy in (oy0 + ft / 2, oy1 - ft / 2):
+                objs.append(_add_box(f"WinFrame_{b.get('id','bld')}_{i}_{wi}",
+                                     (gx, gz, sy), (pw, wall_th + 0.02, ft), rot, slab_mat))
 
     def subtract_opening(rects, ox0, oz0, ox1, oz1):
         out = []
@@ -1185,8 +1251,9 @@ def build_residential_multistory(b: dict, scene: dict) -> list[bpy.types.Object]
         rl = rz1 - rz0
         if rw <= 0.05 or rl <= 0.05:
             continue
-        wx, wz, wy = to_world(rx0 + rw / 2, rz0 + rl / 2, base_y - 0.08)
-        objs.append(_add_box(f"SlabBase_{b.get('id','bld')}_{ri}", (wx, wz, wy), (rw, rl, 0.2), to_world_rot(), slab_mat))
+        wx, wz, wy = to_world(rx0 + rw / 2, rz0 + rl / 2, base_y + 0.02)
+        # slightly larger than walls so foundation reads as a plinth, still overlapping wall base
+        objs.append(_add_box(f"SlabBase_{b.get('id','bld')}_{ri}", (wx, wz, wy), (rw + 0.24, rl + 0.24, 0.4), to_world_rot(), slab_mat))
 
     # Stair flights between floors
     steps_per_flight = 10
@@ -1299,7 +1366,8 @@ def build_residential_multistory(b: dict, scene: dict) -> list[bpy.types.Object]
     parapet = float(roof.get("parapet", 0.4))
     roof_h = base_y + total_h
     if roof_type == "flat":
-        rv = [(x, z, roof_h) for x, z in fp] + [(x, z, roof_h + parapet) for x, z in fp]
+        # overlap wall top by 0.08 m so roof is never detached
+        rv = [(x, z, roof_h - 0.08) for x, z in fp] + [(x, z, roof_h + parapet) for x, z in fp]
         rf = [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
         for i in range(n):
             j = (i + 1) % n
@@ -1321,8 +1389,10 @@ def build_residential_multistory(b: dict, scene: dict) -> list[bpy.types.Object]
     return objs
 
 
-def hex_to_rgb(hex_color: str) -> tuple[float, float, float]:
-    h = hex_color.lstrip('#')
+def hex_to_rgb(hex_color) -> tuple[float, float, float]:
+    if isinstance(hex_color, int):
+        hex_color = f"#{hex_color:06x}"
+    h = str(hex_color).lstrip('#')
     if len(h) != 6:
         return (0.8, 0.8, 0.8)
     r = int(h[0:2], 16) / 255.0
@@ -1391,12 +1461,273 @@ def apply_building_pads(x: float, z: float, h: float, pads: list[dict]) -> float
     return h
 
 
+def build_palace_facade(b: dict, scene: dict) -> list[bpy.types.Object]:
+    """Procedural palace facade block (East Front / Central Pavilion style).
+    Params (all optional): arches[], windows{rows,cols,width,height,sillY,spacingX,spacingY},
+    corniceHeight, plinthHeight, materialColor, accentColor.
+    arches: [{x, width, height, depth?}] in local X offsets from building center.
+    """
+    import math
+    objs = []
+    bid = b.get("id", "palace")
+    pos = b.get("position", {"x": 0, "z": 0})
+    x0 = float(pos.get("x", 0))
+    z0 = float(pos.get("z", 0))
+    width = float(b.get("width", 40))
+    length = float(b.get("length", 12))
+    floors = int(b.get("floorsCount", 3))
+    fh = float(b.get("floorHeight", 4.0))
+    rot = float(b.get("rotation", 0))
+    wall_h = floors * fh
+    plinth_h = float(b.get("params", {}).get("plinthHeight", 0.6))
+    cornice_h = float(b.get("params", {}).get("corniceHeight", 0.5))
+    base_y = float(pos.get("y", 0))
+    wall_color = hex_to_rgb(b.get("wallColor", "#d8d2c8"))
+    accent_color = hex_to_rgb(b.get("params", {}).get("accentColor", "#cfc7ba"))
+    # Wall material
+    mat_wall = bpy.data.materials.new(name=f"Mat_{bid}_wall")
+    mat_wall.use_nodes = True
+    bsdf = mat_wall.node_tree.nodes.get("Principled BSDF")
+    if bsdf:
+        bsdf.inputs["Base Color"].default_value = (*wall_color, 1.0)
+        bsdf.inputs["Roughness"].default_value = 0.7
+    # Accent material (columns/arches)
+    mat_accent = bpy.data.materials.new(name=f"Mat_{bid}_accent")
+    mat_accent.use_nodes = True
+    bsdf2 = mat_accent.node_tree.nodes.get("Principled BSDF")
+    if bsdf2:
+        bsdf2.inputs["Base Color"].default_value = (*accent_color, 1.0)
+        bsdf2.inputs["Roughness"].default_value = 0.65
+    # Dark material (arch recesses)
+    mat_dark = bpy.data.materials.new(name=f"Mat_{bid}_dark")
+    mat_dark.use_nodes = True
+    bsdf3 = mat_dark.node_tree.nodes.get("Principled BSDF")
+    if bsdf3:
+        bsdf3.inputs["Base Color"].default_value = (0.15, 0.15, 0.16, 1.0)
+        bsdf3.inputs["Roughness"].default_value = 0.4
+    # Glass material (windows)
+    mat_glass = bpy.data.materials.new(name=f"Mat_{bid}_glass")
+    mat_glass.use_nodes = True
+    bsdf4 = mat_glass.node_tree.nodes.get("Principled BSDF")
+    if bsdf4:
+        bsdf4.inputs["Base Color"].default_value = (0.22, 0.30, 0.40, 1.0)
+        bsdf4.inputs["Roughness"].default_value = 0.15
+        if "Alpha" in bsdf4.inputs:
+            bsdf4.inputs["Alpha"].default_value = 0.85
+        if "Transmission Weight" in bsdf4.inputs:
+            bsdf4.inputs["Transmission Weight"].default_value = 0.05
+        if "IOR" in bsdf4.inputs:
+            bsdf4.inputs["IOR"].default_value = 1.45
+
+    def place(name, loc_local, scale, material, rot_local=(0,0,0)):
+        # local coords: x along width, y along length(depth), z up
+        lx, ly, lz = loc_local
+        rx, ry = _rotate_xz(lx, ly, rot)
+        o = _add_box(name, (x0 + rx, z0 + ry, base_y + lz), scale, rotation=(0,0,math.radians(rot)), material=material)
+        objs.append(o)
+        return o
+
+    # plinth
+    place(f"{bid}_plinth", (0, 0, plinth_h/2), (width/2, length/2, plinth_h/2), mat_accent)
+    # main body
+    body_h = wall_h
+    place(f"{bid}_body", (0, 0, plinth_h + body_h/2), (width/2, length/2, body_h/2), mat_wall)
+    # cornice
+    place(f"{bid}_cornice", (0, 0, plinth_h + body_h + cornice_h/2), (width/2 + 0.2, length/2 + 0.2, cornice_h/2), mat_accent)
+
+    params = b.get("params", {}) or {}
+    # optional mansard/slate roof (as in Buckingham Palace reference)
+    roof = params.get("roof") or {}
+    roof_h = float(roof.get("height", 0) or 0)
+    if roof_h > 0:
+        roof_color = hex_to_rgb(roof.get("color", "#38424d"))
+        mat_roof = bpy.data.materials.new(name=f"Mat_{bid}_roof")
+        mat_roof.use_nodes = True
+        bsdf_r = mat_roof.node_tree.nodes.get("Principled BSDF")
+        if bsdf_r:
+            bsdf_r.inputs["Base Color"].default_value = (*roof_color, 1.0)
+            bsdf_r.inputs["Roughness"].default_value = 0.55
+        roof_y = plinth_h + body_h + cornice_h
+        # lower overhanging mansard tier + upper flattened cap (contiguous, no floating gap)
+        place(f"{bid}_roof_lower", (0, 0, roof_y + roof_h * 0.25), (width/2 + 0.35, length/2 + 0.35, roof_h * 0.25), mat_roof)
+        place(f"{bid}_roof_upper", (0, 0, roof_y + roof_h * 0.75), (width/2 - 0.6, length/2 - 0.6, roof_h * 0.25), mat_roof)
+    # arches (ground openings)
+    arches = params.get("arches", []) or []
+    for i, arch in enumerate(arches):
+        ax = float(arch.get("x", 0))
+        aw = float(arch.get("width", 3.0))
+        ah = float(arch.get("height", 4.2))
+        ad = float(arch.get("depth", length/2 + 0.3))
+        # opening as dark recess on front face (negative visual): place a dark box slightly protruding
+        place(f"{bid}_arch_{i}", (ax, length/2 - 0.05, plinth_h + ah/2), (aw/2, 0.15, ah/2), mat_dark)
+        # arch top lintel accent
+        place(f"{bid}_archlintel_{i}", (ax, length/2 + 0.05, plinth_h + ah + 0.15), (aw/2 + 0.2, 0.15, 0.15), mat_accent)
+
+    # windows grid
+    win = params.get("windows", {}) or {}
+    rows = int(win.get("rows", max(0, floors-1)))
+    cols = int(win.get("cols", max(1, int(width/4))))
+    ww = float(win.get("width", 1.4))
+    wh = float(win.get("height", 2.0))
+    sill0 = float(win.get("sillY", plinth_h + fh + 1.0))
+    spacing_x = float(win.get("spacingX", width / (cols + 1)))
+    spacing_y = float(win.get("spacingY", fh))
+    start_x = - (cols - 1) * spacing_x / 2
+    for r in range(rows):
+        for c in range(cols):
+            wx = start_x + c * spacing_x
+            wy = length/2 + 0.06
+            wz = sill0 + r * spacing_y + wh/2
+            # skip windows that overlap arches on ground level
+            if r == 0 and any(abs(wx - float(a.get("x",0))) < (float(a.get("width",3))/2 + ww/2) for a in arches):
+                continue
+            place(f"{bid}_win_{r}_{c}", (wx, wy, wz), (ww/2, 0.05, wh/2), mat_glass)
+
+    # simple columns/pilasters
+    for i, col in enumerate(params.get("columns", []) or []):
+        cxp = float(col.get("x", 0))
+        cy_off = float(col.get("yOffset", length/2 + 0.25))
+        cr = float(col.get("radius", 0.35))
+        ch = float(col.get("height", body_h))
+        place(f"{bid}_col_{i}", (cxp, cy_off, plinth_h + ch/2), (cr, cr, ch/2), mat_accent)
+
+    return objs
+
+
+def _make_simple_material(name: str, color=(0.5, 0.5, 0.5), roughness=0.7, metallic=0.0):
+    mat = bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    if bsdf:
+        bsdf.inputs["Base Color"].default_value = (*color, 1.0)
+        bsdf.inputs["Roughness"].default_value = roughness
+        if "Metallic" in bsdf.inputs:
+            bsdf.inputs["Metallic"].default_value = metallic
+    return mat
+
+
+def build_landscape_objects(scene: dict) -> list[bpy.types.Object]:
+    """Build simple procedural meshes for landscapeObjects declared in building params."""
+    import math
+    objs: list[bpy.types.Object] = []
+
+    mat_metal = _make_simple_material("Mat_land_metal", (0.35, 0.35, 0.38), 0.45, 0.2)
+    mat_concrete = _make_simple_material("Mat_land_concrete", (0.62, 0.62, 0.60), 0.85, 0.0)
+    mat_wood = _make_simple_material("Mat_land_wood", (0.45, 0.30, 0.18), 0.8, 0.0)
+    mat_green = _make_simple_material("Mat_land_green", (0.18, 0.35, 0.16), 0.9, 0.0)
+    mat_glass = _make_simple_material("Mat_land_glass", (0.65, 0.78, 0.88), 0.1, 0.0)
+
+    def add_box(name, loc, scale, rot_deg=(0, 0, 0), material=None):
+        o = _add_box(name, loc, scale, rotation=tuple(math.radians(v) for v in rot_deg), material=material)
+        objs.append(o)
+        return o
+
+    def add_cyl(name, loc, radius, depth, rot_deg=(0, 0, 0), material=None):
+        bpy.ops.mesh.primitive_cylinder_add(radius=radius, depth=depth, location=loc,
+                                            rotation=tuple(math.radians(v) for v in rot_deg))
+        o = bpy.context.active_object
+        o.name = name
+        if material:
+            o.data.materials.append(material)
+        bpy.ops.object.shade_smooth()
+        objs.append(o)
+        return o
+
+    def add_cone(name, loc, radius1, depth, rot_deg=(0, 0, 0), material=None):
+        bpy.ops.mesh.primitive_cone_add(radius1=radius1, depth=depth, location=loc,
+                                        rotation=tuple(math.radians(v) for v in rot_deg))
+        o = bpy.context.active_object
+        o.name = name
+        if material:
+            o.data.materials.append(material)
+        bpy.ops.object.shade_smooth()
+        objs.append(o)
+        return o
+
+    def add_sphere(name, loc, radius, material=None):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, location=loc)
+        o = bpy.context.active_object
+        o.name = name
+        if material:
+            o.data.materials.append(material)
+        bpy.ops.object.shade_smooth()
+        objs.append(o)
+        return o
+
+    for b in scene.get("buildings", []):
+        params = b.get("params", {}) or {}
+        los = params.get("landscapeObjects", []) or []
+        for lo in los:
+            oid = lo.get("id", "obj")
+            model = lo.get("model", "concrete_pillar")
+            pos = lo.get("position", {}) or {}
+            rot = lo.get("rotation", {}) or {}
+            x = float(pos.get("x", 0))
+            y = float(pos.get("y", 0))
+            z = float(pos.get("z", 0))
+            rx = float(rot.get("x", 0))
+            ry = float(rot.get("y", 0))
+            rz = float(rot.get("z", 0))
+            name = f"LO_{b.get('id','b')}_{oid}"
+
+            if model == "lamp_post":
+                add_cyl(name + "_pole", (x, z, y + 1.5), 0.06, 3.0, material=mat_metal)
+                add_cyl(name + "_head", (x, z, y + 3.1), 0.18, 0.2, material=mat_metal)
+                add_sphere(name + "_bulb", (x, z, y + 2.95), 0.12, material=mat_glass)
+            elif model == "tree":
+                add_cyl(name + "_trunk", (x, z, y + 2.2), 0.38, 4.4, material=mat_wood)
+                add_cone(name + "_canopy", (x, z, y + 6.0), 2.8, 5.6, material=mat_green)
+                add_cone(name + "_canopy2", (x, z, y + 8.2), 2.0, 4.0, material=mat_green)
+                add_sphere(name + "_crown", (x, z, y + 9.6), 1.4, material=mat_green)
+            elif model == "bench":
+                add_box(name + "_seat", (x, z, y + 0.45), (0.9, 0.35, 0.06), rot_deg=(rx, rz, ry), material=mat_wood)
+                add_box(name + "_back", (x, z - 0.28, y + 0.85), (0.9, 0.05, 0.35), rot_deg=(rx, rz, ry), material=mat_wood)
+                add_box(name + "_leg1", (x - 0.7, z, y + 0.22), (0.05, 0.3, 0.22), rot_deg=(rx, rz, ry), material=mat_metal)
+                add_box(name + "_leg2", (x + 0.7, z, y + 0.22), (0.05, 0.3, 0.22), rot_deg=(rx, rz, ry), material=mat_metal)
+            elif model == "concrete_pillar":
+                add_box(name, (x, z, y + 0.9), (0.25, 0.25, 0.9), rot_deg=(rx, rz, ry), material=mat_concrete)
+            elif model == "bollard":
+                add_cyl(name, (x, z, y + 0.45), 0.12, 0.9, material=mat_metal)
+            elif model == "vent":
+                add_box(name, (x, z, y + 0.35), (0.4, 0.4, 0.35), rot_deg=(rx, rz, ry), material=mat_metal)
+            elif model == "ac_unit":
+                add_box(name, (x, z, y + 0.4), (0.6, 0.35, 0.4), rot_deg=(rx, rz, ry), material=mat_metal)
+            elif model == "barrier":
+                add_box(name, (x, z, y + 0.45), (1.0, 0.25, 0.45), rot_deg=(rx, rz, ry), material=mat_concrete)
+            elif model == "container":
+                add_box(name, (x, z, y + 1.2), (1.2, 2.5, 1.2), rot_deg=(rx, rz, ry), material=mat_metal)
+            elif model == "antenna":
+                add_cyl(name + "_mast", (x, z, y + 2.0), 0.05, 4.0, material=mat_metal)
+                add_box(name + "_base", (x, z, y + 0.2), (0.3, 0.3, 0.2), material=mat_concrete)
+            elif model == "water_tank":
+                add_cyl(name, (x, z, y + 0.9), 0.7, 1.8, material=mat_metal)
+            elif model == "wire_spool":
+                add_cyl(name, (x, z, y + 0.5), 0.6, 1.0, material=mat_wood)
+            elif model == "market_stall":
+                add_box(name + "_base", (x, z, y + 0.5), (1.2, 0.8, 0.5), rot_deg=(rx, rz, ry), material=mat_wood)
+                add_box(name + "_roof", (x, z, y + 2.1), (1.3, 0.9, 0.05), rot_deg=(rx, rz, ry), material=mat_metal)
+                add_cyl(name + "_p1", (x - 1.0, z - 0.6, y + 1.3), 0.05, 1.6, material=mat_metal)
+                add_cyl(name + "_p2", (x + 1.0, z - 0.6, y + 1.3), 0.05, 1.6, material=mat_metal)
+                add_cyl(name + "_p3", (x - 1.0, z + 0.6, y + 1.3), 0.05, 1.6, material=mat_metal)
+                add_cyl(name + "_p4", (x + 1.0, z + 0.6, y + 1.3), 0.05, 1.6, material=mat_metal)
+            elif model == "av_pad":
+                add_box(name, (x, z, y + 0.05), (1.5, 1.5, 0.05), rot_deg=(rx, rz, ry), material=mat_concrete)
+            else:
+                # fallback simple marker
+                add_box(name, (x, z, y + 0.5), (0.3, 0.3, 0.5), rot_deg=(rx, rz, ry), material=mat_concrete)
+
+    print(f"[landscapeObjects] built {len(objs)} mesh objects")
+    return objs
+
+
 def build_buildings(scene: dict) -> list[bpy.types.Object]:
     objs = []
     for b in scene.get("buildings", []):
         btype = b.get("buildingType", "residential_multistory")
         if btype == "residential_multistory":
             objs.extend(build_residential_multistory(b, scene))
+        elif btype in ("palace_facade", "palace_block"):
+            objs.extend(build_palace_facade(b, scene))
         else:
             print(f"[buildings] unsupported buildingType={btype}, skipping {b.get('id')}")
     return objs
@@ -1546,6 +1877,103 @@ def main():
     roads = build_roads(data, road_profiles, bridge_intervals_all)
     bridges = build_bridges(data, road_profiles, bridge_intervals_all)
     buildings = build_buildings(data)
+    landscape = build_landscape_objects(data)
+
+    # --- Simple AABB collider collection for palace_facade + landscape objects ---
+    # Format matches viewer/walk-collision.json expectations:
+    #   walls: AABB boxes [minX,minY,minZ,maxX,maxY,maxZ]
+    #   obstacles: boxes [cx,cz,halfX,halfZ,angleY,minY,maxY] (angleY=0 for axis-aligned)
+    import json, math
+    # Path is already imported at module level (from pathlib import Path)
+
+    def box_from_object(obj) -> list | None:
+        """Return [minX,minY,minZ,maxX,maxY,maxZ] for an object's world AABB, or None."""
+        try:
+            me = obj.data
+            if not me:
+                return None
+            mat = obj.matrix_world
+            verts = [mat @ v.co for v in me.vertices]
+            xs = [v.x for v in verts]; ys = [v.y for v in verts]; zs = [v.z for v in verts]
+            return [min(xs), min(ys), min(zs), max(xs), max(ys), max(zs)]
+        except Exception:
+            return None
+
+    def simple_aabb_for_palace(data: dict, out_path: Path, landscape_objs: list | None = None):
+        walls = []
+        obstacles = []
+        for b in data.get("cityforge", {}).get("instances", []) + data.get("buildings", []):
+            btype = b.get("buildingType", "")
+            if btype != "palace_facade":
+                continue
+            pos = b.get("position", {"x":0,"z":0})
+            width = float(b.get("width", 40))
+            length = float(b.get("length", 12))
+            floors = int(b.get("floorsCount", 3))
+            fh = float(b.get("floorHeight", 4.0))
+            rot = float(b.get("rotation", 0))
+            base_y = float(pos.get("y", 0))
+            plinth_h = float(b.get("params", {}).get("plinthHeight", 0.6))
+            cornice_h = float(b.get("params", {}).get("corniceHeight", 0.5))
+            wall_h = floors * fh
+            hw = width / 2
+            hl = length / 2
+            cx = float(pos.get("x", 0))
+            cz = float(pos.get("z", 0))
+            # Main body wall AABB
+            walls.append([cx - hw - 1, base_y, cz - hl - 1, cx + hw + 1, base_y + wall_h + 1, cz + hl + 1])
+            # Columns as obstacles
+            for col in b.get("params", {}).get("columns", []) or []:
+                cxp = float(col.get("x", 0))
+                cr = float(col.get("radius", 0.35))
+                ch = float(col.get("height", wall_h))
+                obstacles.append([cx + cxp, cz + length/2 + 0.25, cr, cr, 0, base_y + plinth_h, base_y + plinth_h + ch])
+            # Cornice
+            cw = width + 2
+            ch_c = cornice_h
+            walls.append([cx - cw/2 - 1, base_y + wall_h + plinth_h, cz - hl - 1, cx + cw/2 + 1, base_y + wall_h + plinth_h + ch_c, cz + hl + 1])
+
+        # Landscape objects as obstacles (from JSON positions, simple AABB approximation)
+        for b in data.get("cityforge", {}).get("instances", []) + data.get("buildings", []):
+            params = b.get("params", {}) or {}
+            for lo in params.get("landscapeObjects", []) or []:
+                pos = lo.get("position", {}) or {}
+                x = float(pos.get("x", 0))
+                y = float(pos.get("y", 0))
+                z = float(pos.get("z", 0))
+                model = lo.get("model", "concrete_pillar")
+                # approximate sizes per model (halfX, halfZ, minY, maxY)
+                sizes = {
+                    "lamp_post": (0.2, 0.2, 0.0, 3.2),
+                    "tree": (0.8, 0.8, 0.0, 4.5),
+                    "bench": (1.0, 0.45, 0.0, 1.2),
+                    "concrete_pillar": (0.3, 0.3, 0.0, 1.8),
+                    "bollard": (0.15, 0.15, 0.0, 0.9),
+                    "vent": (0.45, 0.45, 0.0, 0.7),
+                    "ac_unit": (0.65, 0.4, 0.0, 0.8),
+                    "barrier": (1.1, 0.3, 0.0, 0.9),
+                    "container": (1.3, 2.6, 0.0, 2.4),
+                    "antenna": (0.35, 0.35, 0.0, 4.2),
+                    "water_tank": (0.75, 0.75, 0.0, 1.8),
+                    "wire_spool": (0.65, 0.65, 0.0, 1.0),
+                    "market_stall": (1.4, 1.0, 0.0, 2.4),
+                    "av_pad": (1.6, 1.6, 0.0, 0.1),
+                }
+                hx, hz, miny, maxy = sizes.get(model, (0.4, 0.4, 0.0, 1.0))
+                obstacles.append([x, z, hx, hz, 0, y + miny, y + maxy])
+
+        colliders = {"walls": walls, "obstacles": obstacles}
+        if walls or obstacles:
+            out_path.write_text(json.dumps(colliders, indent=2, ensure_ascii=False), encoding="utf-8")
+            print(f"Wrote AABB colliders: {out_path}  (walls={len(walls)}, obstacles={len(obstacles)})")
+        else:
+            # Don't overwrite existing colliders (e.g. scene-002 hand-authored) with empty data;
+            # also no need to create empty colliders for raycast-only scenes.
+            print(f"[colliders] no palace_facade/landscape colliders to write for {out_path.parent.name}")
+
+    out_collider = Path(scene_dir) / "colliders.json"
+    simple_aabb_for_palace(data, out_collider, landscape)
+
     setup_camera_and_light(data)
 
     save_blend(scene_dir / "scene.blend")

@@ -1,0 +1,2046 @@
+{
+  "$schema": "../../src/levels/level-v4.schema.json",
+  "kind": "cityforge",
+  "schemaVersion": 4,
+  "metadata": {
+    "levelName": "scene-006",
+    "name": "Buckingham Palace Procedural (composition target)",
+    "hint": "Procedural Buckingham Palace composition matching scene-002: U-shaped East Front, pavilions, slate roofs, forecourt, fence/gilded gate, Victoria Memorial, red Mall roads, gardens, landscape. No imports[].",
+    "units": "meters"
+  },
+  "ground": {
+    "y": 0,
+    "size": 700,
+    "color": 4745273
+  },
+  "buildings": [
+    {
+      "id": "pal_central",
+      "name": "East Front Central Block",
+      "buildingType": "palace_facade",
+      "floorsCount": 4,
+      "floorHeight": 4.0,
+      "width": 110,
+      "length": 18,
+      "position": {
+        "x": 0,
+        "z": 0
+      },
+      "rotation": 0,
+      "foundation": "terrain",
+      "wallColor": "#e8e2d6",
+      "params": {
+        "plinthHeight": 0.8,
+        "corniceHeight": 0.6,
+        "arches": [
+          {
+            "x": -18,
+            "width": 3.0,
+            "height": 4.2
+          },
+          {
+            "x": 0,
+            "width": 3.6,
+            "height": 4.8
+          },
+          {
+            "x": 18,
+            "width": 3.0,
+            "height": 4.2
+          }
+        ],
+        "windows": {
+          "rows": 3,
+          "cols": 10,
+          "width": 1.8,
+          "height": 3.0,
+          "sillY": 5.2,
+          "spacingX": 9.8,
+          "spacingY": 4.0
+        },
+        "columns": [
+          {
+            "x": -48,
+            "radius": 0.45,
+            "height": 15.0
+          },
+          {
+            "x": -36,
+            "radius": 0.45,
+            "height": 15.0
+          },
+          {
+            "x": 36,
+            "radius": 0.45,
+            "height": 15.0
+          },
+          {
+            "x": 48,
+            "radius": 0.45,
+            "height": 15.0
+          }
+        ],
+        "roof": {
+          "height": 2.6,
+          "color": "#2f3a47"
+        },
+        "landscapeObjects": [
+          {
+            "id": "gate_post_1",
+            "model": "concrete_pillar",
+            "position": {
+              "x": -6,
+              "y": 0,
+              "z": 60
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "gate_post_2",
+            "model": "concrete_pillar",
+            "position": {
+              "x": 6,
+              "y": 0,
+              "z": 60
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "gate_post_3",
+            "model": "concrete_pillar",
+            "position": {
+              "x": -14,
+              "y": 0,
+              "z": 60
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "gate_post_4",
+            "model": "concrete_pillar",
+            "position": {
+              "x": 14,
+              "y": 0,
+              "z": 60
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "gate_post_5",
+            "model": "concrete_pillar",
+            "position": {
+              "x": -42,
+              "y": 0,
+              "z": 60
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "gate_post_6",
+            "model": "concrete_pillar",
+            "position": {
+              "x": 42,
+              "y": 0,
+              "z": 60
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "gate_post_7",
+            "model": "concrete_pillar",
+            "position": {
+              "x": -50,
+              "y": 0,
+              "z": 20
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "gate_post_8",
+            "model": "concrete_pillar",
+            "position": {
+              "x": -50,
+              "y": 0,
+              "z": 48
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "gate_post_9",
+            "model": "concrete_pillar",
+            "position": {
+              "x": 50,
+              "y": 0,
+              "z": 20
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "gate_post_10",
+            "model": "concrete_pillar",
+            "position": {
+              "x": 50,
+              "y": 0,
+              "z": 48
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "mall_lamp_1",
+            "model": "lamp_post",
+            "position": {
+              "x": -7,
+              "y": 0,
+              "z": 76
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "mall_lamp_2",
+            "model": "lamp_post",
+            "position": {
+              "x": 7,
+              "y": 0,
+              "z": 76
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "mall_lamp_3",
+            "model": "lamp_post",
+            "position": {
+              "x": -7,
+              "y": 0,
+              "z": 90
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "mall_lamp_4",
+            "model": "lamp_post",
+            "position": {
+              "x": 7,
+              "y": 0,
+              "z": 90
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "mall_lamp_5",
+            "model": "lamp_post",
+            "position": {
+              "x": -7,
+              "y": 0,
+              "z": 120
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "mall_lamp_6",
+            "model": "lamp_post",
+            "position": {
+              "x": 7,
+              "y": 0,
+              "z": 120
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "mall_lamp_7",
+            "model": "lamp_post",
+            "position": {
+              "x": -7,
+              "y": 0,
+              "z": 140
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "mall_lamp_8",
+            "model": "lamp_post",
+            "position": {
+              "x": 7,
+              "y": 0,
+              "z": 140
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "mall_lamp_9",
+            "model": "lamp_post",
+            "position": {
+              "x": -7,
+              "y": 0,
+              "z": 175
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "mall_lamp_10",
+            "model": "lamp_post",
+            "position": {
+              "x": 7,
+              "y": 0,
+              "z": 175
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_1",
+            "model": "tree",
+            "position": {
+              "x": -70,
+              "y": 0,
+              "z": 30
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_2",
+            "model": "tree",
+            "position": {
+              "x": -70,
+              "y": 0,
+              "z": 55
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_3",
+            "model": "tree",
+            "position": {
+              "x": -90,
+              "y": 0,
+              "z": 10
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_4",
+            "model": "tree",
+            "position": {
+              "x": -90,
+              "y": 0,
+              "z": 45
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_5",
+            "model": "tree",
+            "position": {
+              "x": -65,
+              "y": 0,
+              "z": 110
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_6",
+            "model": "tree",
+            "position": {
+              "x": 70,
+              "y": 0,
+              "z": 30
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_7",
+            "model": "tree",
+            "position": {
+              "x": 70,
+              "y": 0,
+              "z": 55
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_8",
+            "model": "tree",
+            "position": {
+              "x": 90,
+              "y": 0,
+              "z": 10
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_9",
+            "model": "tree",
+            "position": {
+              "x": 90,
+              "y": 0,
+              "z": 45
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_10",
+            "model": "tree",
+            "position": {
+              "x": 65,
+              "y": 0,
+              "z": 110
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_11",
+            "model": "tree",
+            "position": {
+              "x": -40,
+              "y": 0,
+              "z": 180
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_12",
+            "model": "tree",
+            "position": {
+              "x": 40,
+              "y": 0,
+              "z": 180
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_13",
+            "model": "tree",
+            "position": {
+              "x": -120,
+              "y": 0,
+              "z": -40
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_14",
+            "model": "tree",
+            "position": {
+              "x": -130,
+              "y": 0,
+              "z": 10
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_15",
+            "model": "tree",
+            "position": {
+              "x": -120,
+              "y": 0,
+              "z": 70
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_16",
+            "model": "tree",
+            "position": {
+              "x": -115,
+              "y": 0,
+              "z": 130
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_17",
+            "model": "tree",
+            "position": {
+              "x": -100,
+              "y": 0,
+              "z": 200
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_18",
+            "model": "tree",
+            "position": {
+              "x": 120,
+              "y": 0,
+              "z": -40
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_19",
+            "model": "tree",
+            "position": {
+              "x": 130,
+              "y": 0,
+              "z": 10
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_20",
+            "model": "tree",
+            "position": {
+              "x": 120,
+              "y": 0,
+              "z": 70
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_21",
+            "model": "tree",
+            "position": {
+              "x": 115,
+              "y": 0,
+              "z": 130
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_22",
+            "model": "tree",
+            "position": {
+              "x": 100,
+              "y": 0,
+              "z": 200
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_23",
+            "model": "tree",
+            "position": {
+              "x": -60,
+              "y": 0,
+              "z": -55
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_24",
+            "model": "tree",
+            "position": {
+              "x": 60,
+              "y": 0,
+              "z": -55
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_25",
+            "model": "tree",
+            "position": {
+              "x": -30,
+              "y": 0,
+              "z": -70
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_26",
+            "model": "tree",
+            "position": {
+              "x": 30,
+              "y": 0,
+              "z": -70
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_27",
+            "model": "tree",
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": -80
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_28",
+            "model": "tree",
+            "position": {
+              "x": -55,
+              "y": 0,
+              "z": 145
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_29",
+            "model": "tree",
+            "position": {
+              "x": 55,
+              "y": 0,
+              "z": 145
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_30",
+            "model": "tree",
+            "position": {
+              "x": -85,
+              "y": 0,
+              "z": 170
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "park_tree_31",
+            "model": "tree",
+            "position": {
+              "x": 85,
+              "y": 0,
+              "z": 170
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "forecourt_bench_1",
+            "model": "bench",
+            "position": {
+              "x": -30,
+              "y": 0,
+              "z": 38
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "forecourt_bench_2",
+            "model": "bench",
+            "position": {
+              "x": 30,
+              "y": 0,
+              "z": 38
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "pal_central_pavilion",
+      "name": "Central Pavilion",
+      "buildingType": "palace_facade",
+      "floorsCount": 5,
+      "floorHeight": 4.2,
+      "width": 30,
+      "length": 22,
+      "position": {
+        "x": 0,
+        "z": 11
+      },
+      "rotation": 0,
+      "foundation": "terrain",
+      "wallColor": "#e8e2d6",
+      "params": {
+        "plinthHeight": 0.9,
+        "corniceHeight": 0.7,
+        "arches": [
+          {
+            "x": 0,
+            "width": 3.8,
+            "height": 5.0
+          }
+        ],
+        "windows": {
+          "rows": 3,
+          "cols": 3,
+          "width": 1.5,
+          "height": 2.2,
+          "sillY": 5.8,
+          "spacingX": 8.0,
+          "spacingY": 4.2
+        },
+        "columns": [
+          {
+            "x": -10,
+            "radius": 0.5,
+            "height": 18.0
+          },
+          {
+            "x": 10,
+            "radius": 0.5,
+            "height": 18.0
+          }
+        ],
+        "roof": {
+          "height": 3.2,
+          "color": "#2f3a47"
+        }
+      }
+    },
+    {
+      "id": "pal_wing_left",
+      "name": "West Wing",
+      "buildingType": "palace_facade",
+      "floorsCount": 4,
+      "floorHeight": 4.0,
+      "width": 34,
+      "length": 16,
+      "position": {
+        "x": -72,
+        "z": 0
+      },
+      "rotation": 0,
+      "foundation": "terrain",
+      "wallColor": "#e8e2d6",
+      "params": {
+        "plinthHeight": 0.7,
+        "corniceHeight": 0.5,
+        "arches": [
+          {
+            "x": 0,
+            "width": 2.8,
+            "height": 4.0
+          }
+        ],
+        "windows": {
+          "rows": 3,
+          "cols": 3,
+          "width": 1.3,
+          "height": 2.0,
+          "sillY": 5.4,
+          "spacingX": 9.0,
+          "spacingY": 4.0
+        },
+        "columns": [
+          {
+            "x": -12,
+            "radius": 0.4,
+            "height": 15.0
+          },
+          {
+            "x": 12,
+            "radius": 0.4,
+            "height": 15.0
+          }
+        ],
+        "roof": {
+          "height": 2.4,
+          "color": "#2f3a47"
+        }
+      }
+    },
+    {
+      "id": "pal_wing_right",
+      "name": "East Wing",
+      "buildingType": "palace_facade",
+      "floorsCount": 4,
+      "floorHeight": 4.0,
+      "width": 34,
+      "length": 16,
+      "position": {
+        "x": 72,
+        "z": 0
+      },
+      "rotation": 0,
+      "foundation": "terrain",
+      "wallColor": "#e8e2d6",
+      "params": {
+        "plinthHeight": 0.7,
+        "corniceHeight": 0.5,
+        "arches": [
+          {
+            "x": 0,
+            "width": 2.8,
+            "height": 4.0
+          }
+        ],
+        "windows": {
+          "rows": 3,
+          "cols": 3,
+          "width": 1.3,
+          "height": 2.0,
+          "sillY": 5.4,
+          "spacingX": 9.0,
+          "spacingY": 4.0
+        },
+        "columns": [
+          {
+            "x": -12,
+            "radius": 0.4,
+            "height": 15.0
+          },
+          {
+            "x": 12,
+            "radius": 0.4,
+            "height": 15.0
+          }
+        ],
+        "roof": {
+          "height": 2.4,
+          "color": "#2f3a47"
+        }
+      }
+    },
+    {
+      "id": "pal_gallery_left",
+      "name": "West Connecting Gallery",
+      "buildingType": "palace_facade",
+      "floorsCount": 3,
+      "floorHeight": 4.0,
+      "width": 16,
+      "length": 14,
+      "position": {
+        "x": -48,
+        "z": -2
+      },
+      "rotation": 0,
+      "foundation": "terrain",
+      "wallColor": "#b8946c",
+      "params": {
+        "plinthHeight": 0.6,
+        "corniceHeight": 0.4,
+        "arches": [],
+        "windows": {
+          "rows": 2,
+          "cols": 2,
+          "width": 1.2,
+          "height": 1.8,
+          "sillY": 4.8,
+          "spacingX": 6.0,
+          "spacingY": 4.0
+        },
+        "columns": [],
+        "roof": {
+          "height": 2.0,
+          "color": "#2f3a47"
+        }
+      }
+    },
+    {
+      "id": "pal_gallery_right",
+      "name": "East Connecting Gallery",
+      "buildingType": "palace_facade",
+      "floorsCount": 3,
+      "floorHeight": 4.0,
+      "width": 16,
+      "length": 14,
+      "position": {
+        "x": 48,
+        "z": -2
+      },
+      "rotation": 0,
+      "foundation": "terrain",
+      "wallColor": "#b8946c",
+      "params": {
+        "plinthHeight": 0.6,
+        "corniceHeight": 0.4,
+        "arches": [],
+        "windows": {
+          "rows": 2,
+          "cols": 2,
+          "width": 1.2,
+          "height": 1.8,
+          "sillY": 4.8,
+          "spacingX": 6.0,
+          "spacingY": 4.0
+        },
+        "columns": [],
+        "roof": {
+          "height": 2.0,
+          "color": "#2f3a47"
+        }
+      }
+    },
+    {
+      "id": "pal_rear_left",
+      "name": "Rear Courtyard Block pal_rear_left",
+      "buildingType": "palace_facade",
+      "floorsCount": 4,
+      "floorHeight": 4.0,
+      "width": 36,
+      "length": 18,
+      "position": {
+        "x": -38,
+        "z": -26
+      },
+      "rotation": 0,
+      "foundation": "terrain",
+      "wallColor": "#b8946c",
+      "params": {
+        "plinthHeight": 0.5,
+        "corniceHeight": 0.4,
+        "arches": [],
+        "windows": {
+          "rows": 3,
+          "cols": 6,
+          "width": 1.2,
+          "height": 1.8,
+          "sillY": 5.0,
+          "spacingX": 6.0,
+          "spacingY": 4.0
+        },
+        "columns": [],
+        "roof": {
+          "height": 2.6,
+          "color": "#2f3a47"
+        }
+      }
+    },
+    {
+      "id": "pal_rear_center",
+      "name": "Rear Courtyard Block pal_rear_center",
+      "buildingType": "palace_facade",
+      "floorsCount": 4,
+      "floorHeight": 4.0,
+      "width": 34,
+      "length": 18,
+      "position": {
+        "x": 0,
+        "z": -26
+      },
+      "rotation": 0,
+      "foundation": "terrain",
+      "wallColor": "#b8946c",
+      "params": {
+        "plinthHeight": 0.5,
+        "corniceHeight": 0.4,
+        "arches": [],
+        "windows": {
+          "rows": 3,
+          "cols": 5,
+          "width": 1.2,
+          "height": 1.8,
+          "sillY": 5.0,
+          "spacingX": 6.0,
+          "spacingY": 4.0
+        },
+        "columns": [],
+        "roof": {
+          "height": 2.6,
+          "color": "#2f3a47"
+        }
+      }
+    },
+    {
+      "id": "pal_rear_right",
+      "name": "Rear Courtyard Block pal_rear_right",
+      "buildingType": "palace_facade",
+      "floorsCount": 4,
+      "floorHeight": 4.0,
+      "width": 36,
+      "length": 18,
+      "position": {
+        "x": 38,
+        "z": -26
+      },
+      "rotation": 0,
+      "foundation": "terrain",
+      "wallColor": "#b8946c",
+      "params": {
+        "plinthHeight": 0.5,
+        "corniceHeight": 0.4,
+        "arches": [],
+        "windows": {
+          "rows": 3,
+          "cols": 6,
+          "width": 1.2,
+          "height": 1.8,
+          "sillY": 5.0,
+          "spacingX": 6.0,
+          "spacingY": 4.0
+        },
+        "columns": [],
+        "roof": {
+          "height": 2.6,
+          "color": "#2f3a47"
+        }
+      }
+    },
+    {
+      "id": "forecourt",
+      "name": "Forecourt Paved Area",
+      "buildingType": "palace_facade",
+      "floorsCount": 1,
+      "floorHeight": 0.45,
+      "width": 100,
+      "length": 52,
+      "position": {
+        "x": 0,
+        "z": 34
+      },
+      "rotation": 0,
+      "foundation": "terrain",
+      "wallColor": "#c9b89a",
+      "params": {
+        "plinthHeight": 0.45,
+        "corniceHeight": 0.0,
+        "arches": [],
+        "windows": {},
+        "columns": []
+      }
+    },
+    {
+      "id": "fence_left",
+      "name": "fence_left",
+      "buildingType": "palace_facade",
+      "floorsCount": 1,
+      "floorHeight": 2.6,
+      "width": 1.2,
+      "length": 52,
+      "position": {
+        "x": -50,
+        "z": 34
+      },
+      "rotation": 0,
+      "foundation": "terrain",
+      "wallColor": "#e4dfd3",
+      "params": {
+        "plinthHeight": 0.2,
+        "corniceHeight": 0.15,
+        "arches": [],
+        "windows": {},
+        "columns": []
+      }
+    },
+    {
+      "id": "fence_right",
+      "name": "fence_right",
+      "buildingType": "palace_facade",
+      "floorsCount": 1,
+      "floorHeight": 2.6,
+      "width": 1.2,
+      "length": 52,
+      "position": {
+        "x": 50,
+        "z": 34
+      },
+      "rotation": 0,
+      "foundation": "terrain",
+      "wallColor": "#e4dfd3",
+      "params": {
+        "plinthHeight": 0.2,
+        "corniceHeight": 0.15,
+        "arches": [],
+        "windows": {},
+        "columns": []
+      }
+    },
+    {
+      "id": "fence_front_left",
+      "name": "fence_front_left",
+      "buildingType": "palace_facade",
+      "floorsCount": 1,
+      "floorHeight": 2.6,
+      "width": 36,
+      "length": 1.2,
+      "position": {
+        "x": -31,
+        "z": 60
+      },
+      "rotation": 0,
+      "foundation": "terrain",
+      "wallColor": "#e4dfd3",
+      "params": {
+        "plinthHeight": 0.2,
+        "corniceHeight": 0.15,
+        "arches": [],
+        "windows": {},
+        "columns": []
+      }
+    },
+    {
+      "id": "fence_front_right",
+      "name": "fence_front_right",
+      "buildingType": "palace_facade",
+      "floorsCount": 1,
+      "floorHeight": 2.6,
+      "width": 36,
+      "length": 1.2,
+      "position": {
+        "x": 31,
+        "z": 60
+      },
+      "rotation": 0,
+      "foundation": "terrain",
+      "wallColor": "#e4dfd3",
+      "params": {
+        "plinthHeight": 0.2,
+        "corniceHeight": 0.15,
+        "arches": [],
+        "windows": {},
+        "columns": []
+      }
+    },
+    {
+      "id": "gate_arch",
+      "name": "Central Gilded Gate",
+      "buildingType": "palace_facade",
+      "floorsCount": 1,
+      "floorHeight": 4.8,
+      "width": 10,
+      "length": 1.2,
+      "position": {
+        "x": 0,
+        "z": 60
+      },
+      "rotation": 0,
+      "foundation": "terrain",
+      "wallColor": "#c8a23a",
+      "params": {
+        "plinthHeight": 0.3,
+        "corniceHeight": 0.3,
+        "arches": [],
+        "windows": {},
+        "columns": []
+      }
+    },
+    {
+      "id": "pal_memorial",
+      "name": "Victoria Memorial Plinth",
+      "buildingType": "palace_facade",
+      "floorsCount": 1,
+      "floorHeight": 0.8,
+      "width": 26,
+      "length": 26,
+      "position": {
+        "x": 0,
+        "z": 100
+      },
+      "rotation": 0,
+      "foundation": "terrain",
+      "wallColor": "#d9d6cd",
+      "params": {
+        "plinthHeight": 0.4,
+        "corniceHeight": 0.2,
+        "arches": [],
+        "windows": {},
+        "columns": [],
+        "landscapeObjects": [
+          {
+            "id": "mem_statue",
+            "model": "concrete_pillar",
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 100
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "mem_lamp_n",
+            "model": "lamp_post",
+            "position": {
+              "x": -11,
+              "y": 0,
+              "z": 89
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "mem_lamp_s",
+            "model": "lamp_post",
+            "position": {
+              "x": 11,
+              "y": 0,
+              "z": 89
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "mem_lamp_e",
+            "model": "lamp_post",
+            "position": {
+              "x": 11,
+              "y": 0,
+              "z": 111
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "mem_lamp_w",
+            "model": "lamp_post",
+            "position": {
+              "x": -11,
+              "y": 0,
+              "z": 111
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "mem_bollard_1",
+            "model": "bollard",
+            "position": {
+              "x": 15.0,
+              "y": 0,
+              "z": 100.0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "mem_bollard_2",
+            "model": "bollard",
+            "position": {
+              "x": 10.606601717798213,
+              "y": 0,
+              "z": 110.60660171779821
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "mem_bollard_3",
+            "model": "bollard",
+            "position": {
+              "x": 9.18485099360515e-16,
+              "y": 0,
+              "z": 115.0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "mem_bollard_4",
+            "model": "bollard",
+            "position": {
+              "x": -10.606601717798211,
+              "y": 0,
+              "z": 110.60660171779821
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "mem_bollard_5",
+            "model": "bollard",
+            "position": {
+              "x": -15.0,
+              "y": 0,
+              "z": 100.0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "mem_bollard_6",
+            "model": "bollard",
+            "position": {
+              "x": -10.606601717798215,
+              "y": 0,
+              "z": 89.39339828220179
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "mem_bollard_7",
+            "model": "bollard",
+            "position": {
+              "x": -2.7554552980815444e-15,
+              "y": 0,
+              "z": 85.0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "mem_bollard_8",
+            "model": "bollard",
+            "position": {
+              "x": 10.60660171779821,
+              "y": 0,
+              "z": 89.39339828220179
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "memorial_column",
+      "name": "Victoria Memorial Column",
+      "buildingType": "palace_facade",
+      "floorsCount": 1,
+      "floorHeight": 8.0,
+      "width": 4,
+      "length": 4,
+      "position": {
+        "x": 0,
+        "z": 100
+      },
+      "rotation": 0,
+      "foundation": "terrain",
+      "wallColor": "#f0ede6",
+      "params": {
+        "plinthHeight": 0.5,
+        "corniceHeight": 0.4,
+        "arches": [],
+        "windows": {},
+        "columns": []
+      }
+    },
+    {
+      "id": "garden_left",
+      "name": "Garden Bed left",
+      "buildingType": "palace_facade",
+      "floorsCount": 1,
+      "floorHeight": 0.45,
+      "width": 18,
+      "length": 18,
+      "position": {
+        "x": -26,
+        "z": 150
+      },
+      "rotation": 45,
+      "foundation": "terrain",
+      "wallColor": "#4e7c42",
+      "params": {
+        "plinthHeight": 0.45,
+        "corniceHeight": 0.0,
+        "arches": [],
+        "windows": {},
+        "columns": []
+      }
+    },
+    {
+      "id": "garden_left_inner",
+      "name": "Garden Bed Center left",
+      "buildingType": "palace_facade",
+      "floorsCount": 1,
+      "floorHeight": 0.65,
+      "width": 9,
+      "length": 9,
+      "position": {
+        "x": -26,
+        "z": 150
+      },
+      "rotation": 45,
+      "foundation": "terrain",
+      "wallColor": "#9b3f35",
+      "params": {
+        "plinthHeight": 0.65,
+        "corniceHeight": 0.0,
+        "arches": [],
+        "windows": {},
+        "columns": []
+      }
+    },
+    {
+      "id": "garden_right",
+      "name": "Garden Bed right",
+      "buildingType": "palace_facade",
+      "floorsCount": 1,
+      "floorHeight": 0.45,
+      "width": 18,
+      "length": 18,
+      "position": {
+        "x": 26,
+        "z": 150
+      },
+      "rotation": 45,
+      "foundation": "terrain",
+      "wallColor": "#4e7c42",
+      "params": {
+        "plinthHeight": 0.45,
+        "corniceHeight": 0.0,
+        "arches": [],
+        "windows": {},
+        "columns": []
+      }
+    },
+    {
+      "id": "garden_right_inner",
+      "name": "Garden Bed Center right",
+      "buildingType": "palace_facade",
+      "floorsCount": 1,
+      "floorHeight": 0.65,
+      "width": 9,
+      "length": 9,
+      "position": {
+        "x": 26,
+        "z": 150
+      },
+      "rotation": 45,
+      "foundation": "terrain",
+      "wallColor": "#9b3f35",
+      "params": {
+        "plinthHeight": 0.65,
+        "corniceHeight": 0.0,
+        "arches": [],
+        "windows": {},
+        "columns": []
+      }
+    }
+  ],
+  "gameplay": {
+    "goal": "exit",
+    "spawn": {
+      "x": 0,
+      "z": 210
+    },
+    "exit": {
+      "x": 0,
+      "z": 30
+    },
+    "exitRadius": 8
+  },
+  "preview": {
+    "engine": "BLENDER_EEVEE",
+    "resolution": [
+      1600,
+      900
+    ],
+    "samples": 32,
+    "worldColor": "#9fb6c9",
+    "camera": {
+      "position": [
+        175,
+        225,
+        115
+      ],
+      "target": [
+        0,
+        28,
+        10
+      ],
+      "lens": 42
+    },
+    "sun": {
+      "energy": 3.2,
+      "rotation": [
+        50,
+        -15,
+        35
+      ]
+    },
+    "fill": {
+      "energy": 500,
+      "size": 250,
+      "location": [
+        -180,
+        180,
+        180
+      ],
+      "rotation": [
+        55,
+        0,
+        -135
+      ]
+    }
+  },
+  "cityforge": {
+    "format": "cityforge",
+    "version": "0.1",
+    "world": {
+      "units": "meters",
+      "coordinateSystem": {
+        "type": "local",
+        "handedness": "right",
+        "up": "Y"
+      },
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -350,
+          -100,
+          -200
+        ],
+        "max": [
+          350,
+          200,
+          350
+        ]
+      }
+    },
+    "assets": [],
+    "terrain": {
+      "base": {
+        "type": "heightfield",
+        "source": "procedural",
+        "resolution": 2
+      }
+    },
+    "hydrology": {
+      "rivers": [],
+      "lakes": []
+    },
+    "networks": {
+      "roads": {
+        "nodes": [],
+        "segments": [
+          {
+            "id": "road_mall",
+            "from": "n_road_mall",
+            "to": "n_road_mall_e",
+            "type": "arterial",
+            "layer": "ground",
+            "width": 14,
+            "color": "#9a3e35",
+            "followTerrain": true,
+            "terrainProfile": {
+              "mode": "follow",
+              "sampleStep": 2,
+              "smoothWindow": 3,
+              "maxGrade": 0.08,
+              "embankment": 0.3
+            },
+            "path": [
+              [
+                0,
+                230
+              ],
+              [
+                0,
+                200
+              ],
+              [
+                0,
+                180
+              ],
+              [
+                0,
+                160
+              ],
+              [
+                0,
+                140
+              ],
+              [
+                0,
+                126
+              ]
+            ]
+          },
+          {
+            "id": "road_memorial_ring",
+            "from": "n_road_memorial_ring",
+            "to": "n_road_memorial_ring_e",
+            "type": "arterial",
+            "layer": "ground",
+            "width": 10,
+            "color": "#9a3e35",
+            "followTerrain": true,
+            "terrainProfile": {
+              "mode": "follow",
+              "sampleStep": 2,
+              "smoothWindow": 3,
+              "maxGrade": 0.08,
+              "embankment": 0.3
+            },
+            "path": [
+              [
+                27.0,
+                100.0
+              ],
+              [
+                23.38,
+                113.5
+              ],
+              [
+                13.5,
+                123.38
+              ],
+              [
+                0.0,
+                127.0
+              ],
+              [
+                -13.5,
+                123.38
+              ],
+              [
+                -23.38,
+                113.5
+              ],
+              [
+                -27.0,
+                100.0
+              ],
+              [
+                -23.38,
+                86.5
+              ],
+              [
+                -13.5,
+                76.62
+              ],
+              [
+                -0.0,
+                73.0
+              ],
+              [
+                13.5,
+                76.62
+              ],
+              [
+                23.38,
+                86.5
+              ],
+              [
+                27.0,
+                100.0
+              ]
+            ]
+          },
+          {
+            "id": "road_palace_loop",
+            "from": "n_road_palace_loop",
+            "to": "n_road_palace_loop_e",
+            "type": "arterial",
+            "layer": "ground",
+            "width": 9,
+            "color": "#9a3e35",
+            "followTerrain": true,
+            "terrainProfile": {
+              "mode": "follow",
+              "sampleStep": 2,
+              "smoothWindow": 3,
+              "maxGrade": 0.08,
+              "embankment": 0.3
+            },
+            "path": [
+              [
+                -12,
+                74
+              ],
+              [
+                -35,
+                74
+              ],
+              [
+                -58,
+                68
+              ],
+              [
+                -72,
+                52
+              ],
+              [
+                -85,
+                30
+              ],
+              [
+                -85,
+                0
+              ],
+              [
+                -70,
+                -22
+              ],
+              [
+                0,
+                -30
+              ],
+              [
+                70,
+                -22
+              ],
+              [
+                85,
+                0
+              ],
+              [
+                85,
+                30
+              ],
+              [
+                72,
+                52
+              ],
+              [
+                58,
+                68
+              ],
+              [
+                35,
+                74
+              ],
+              [
+                12,
+                74
+              ]
+            ]
+          },
+          {
+            "id": "road_west_branch",
+            "from": "n_road_west_branch",
+            "to": "n_road_west_branch_e",
+            "type": "local",
+            "layer": "ground",
+            "width": 8,
+            "color": "#9a3e35",
+            "followTerrain": true,
+            "terrainProfile": {
+              "mode": "follow",
+              "sampleStep": 2,
+              "smoothWindow": 3,
+              "maxGrade": 0.08,
+              "embankment": 0.3
+            },
+            "path": [
+              [
+                -27,
+                100
+              ],
+              [
+                -55,
+                100
+              ],
+              [
+                -90,
+                98
+              ],
+              [
+                -130,
+                92
+              ]
+            ]
+          },
+          {
+            "id": "road_east_branch",
+            "from": "n_road_east_branch",
+            "to": "n_road_east_branch_e",
+            "type": "local",
+            "layer": "ground",
+            "width": 8,
+            "color": "#9a3e35",
+            "followTerrain": true,
+            "terrainProfile": {
+              "mode": "follow",
+              "sampleStep": 2,
+              "smoothWindow": 3,
+              "maxGrade": 0.08,
+              "embankment": 0.3
+            },
+            "path": [
+              [
+                27,
+                100
+              ],
+              [
+                55,
+                100
+              ],
+              [
+                90,
+                98
+              ],
+              [
+                130,
+                92
+              ]
+            ]
+          }
+        ],
+        "junctions": []
+      },
+      "railways": {
+        "nodes": [],
+        "segments": [],
+        "junctions": []
+      },
+      "paths": {
+        "nodes": [],
+        "segments": [],
+        "junctions": []
+      }
+    },
+    "structures": {
+      "bridges": [],
+      "tunnels": []
+    },
+    "instances": [],
+    "chunks": []
+  },
+  "generator": {
+    "generatorVersion": "0.1.0",
+    "seed": 42,
+    "deterministic": true,
+    "profile": "scene-006-buckingham-procedural",
+    "stages": [
+      {
+        "id": "terrain",
+        "enabled": true
+      },
+      {
+        "id": "hydrology",
+        "enabled": true
+      },
+      {
+        "id": "roads",
+        "enabled": true
+      },
+      {
+        "id": "buildings",
+        "enabled": true
+      },
+      {
+        "id": "export",
+        "enabled": true
+      }
+    ],
+    "landscape": {
+      "generate": true,
+      "profileDriven": false
+    },
+    "transport": {
+      "generate": true
+    }
+  },
+  "navEdgeProbe": 1.2,
+  "bodyProbe": 1.2
+}

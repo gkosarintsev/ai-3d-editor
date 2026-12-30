@@ -14,6 +14,27 @@
       "path": "./scene-002/scene.json",
       "glb": "./scene-002/scene.glb",
       "preview": "./scene-002/render.png"
+    },
+    {
+      "id": "scene-006",
+      "name": "Buckingham Palace Procedural (composition target)",
+      "path": "./scene-006/scene.json",
+      "glb": "./scene-006/scene.glb",
+      "preview": "./scene-006/render.png"
+    },
+    {
+      "id": "scene-007",
+      "name": "Тест: один жилой дом",
+      "path": "./scene-007/scene.json",
+      "glb": "./scene-007/scene.glb",
+      "preview": "./scene-007/render.png"
+    },
+    {
+      "id": "scene-008",
+      "name": "Сцена 008 — на основе 006, обычные дома",
+      "path": "./scene-008/scene.json",
+      "glb": "./scene-008/scene.glb",
+      "preview": "./scene-008/render.png"
     }
   ]
 }
